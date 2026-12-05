@@ -256,6 +256,168 @@ require_text "$F" "The tests pass, so verification is redundant"
 require_text "$F" "This risk is probably fine"
 require_text "$F" "I'll simplify the journey so it passes"
 
+# --- factory config ---
+F="skills/sp-init/project-config.md"
+for k in factory profile requires gates models limits; do require_text "$F" "| \`$k\` |"; done
+require_text "$F" "| Key | Values | Default | Layers read | Effect |"
+require_text "$F" "|---|---|---|---|---|"
+require_text "$F" "| \`factory\` | \`true\` \\| \`false\` | \`false\` | project only | The repo takes part in the factory. |"
+require_text "$F" "| \`mode\` | \`\"auto\"\` \\| \`\"manual\"\` | \`\"auto\"\` | all | "
+require_text "$F" "## Factory runs"
+require_text "$F" "project > profile > org > global > default"
+require_text "$F" "The local layer is ignored in factory runs."
+require_text "$F" "merged per role"
+require_text "$F" "pinned by the dispatch"
+require_text "skills/sp-init/SKILL.md" "/sp-factory-onboard"
+F="skills/requesting-code-review/cross-provider-review.md"
+require_text "$F" "models.review"
+require_text "$F" "-c model_reasoning_effort="
+require_text "$F" "--effort"
+
+# --- factory protocol ---
+F="skills/sp-factory/protocol.md"
+require_file "$F"
+for l in ai-ready ai-in-progress awaiting-plan-approval plan-approved needs-human "ai-worker:<label>"; do require_text "$F" "\`$l\`"; done
+for m in "<!-- sp-factory:claim worker=<label> policy=<sha> -->" "<!-- sp-factory:plan sha=<branch-head-sha> -->" \
+         "<!-- sp-factory:decomposition -->" "<!-- sp-factory:children -->" \
+         "<!-- sp-factory:pr-ready pr=<url> head=<sha> -->" "<!-- sp-factory:needs-human -->" "<!-- sp-factory:status -->"; do
+    require_text "$F" "$m"; done
+for s in "## Labels" "## Branches" "## Markers" "## Approval validity" "## Human feedback" "## Decomposition" "## Final lines" "## Hand back"; do
+    require_text "$F" "$s"; done
+for f in "PR <url>, head <sha>, checks <state>" "Plan posted <comment-url>, branch <branch>@<sha>, awaiting approval" \
+         "Decomposition posted <comment-url>, awaiting approval" "Children created: <urls>" "Needs human: <issue-url> — <reason>"; do
+    require_text "$F" "$f"; done
+require_text "$F" "factory/<n>-<slug>"
+require_text "$F" "comes after the latest"
+require_text "$F" "issues/{n}/events"
+require_text "$F" "sub_issues"
+require_text "$F" "dependencies/blocked_by"
+require_text "$F" "without \`ai-ready\`"
+require_text "$F" "does not start with \`<!-- sp-factory\`"
+require_text "$F" "remove \`needs-human\` and \`ai-in-progress\`"
+require_text "$F" "is an ancestor of the branch head"
+require_text "$F" "git diff --quiet <sha> <head> -- docs/superpowers/specs docs/superpowers/plans"
+require_text "$F" "pushes the branch"
+require_text "$F" "existing sub-issues"
+forbid_text "$F" "must also equal"
+require_text "$F" "<!-- sp-factory:fleet -->"
+require_text "$F" "removes \`plan-approved\`"
+require_text "$F" "the issue carries it now"
+require_text "$F" "has no feedback"
+
+# --- sp-issue ---
+F="skills/sp-issue/SKILL.md"
+require_file "$F"
+require_text "$F" "name: sp-issue"
+forbid_text "$F" "disable-model-invocation"
+require_text "$F" "[unattended.md](unattended.md)"
+require_text "$F" "../sp-factory/protocol.md"
+require_text "$F" "../sp-init/project-config.md"
+require_text "$F" "GitHub wins"
+require_text "$F" "first match wins"
+for s in watch decompose revise execute continue new; do require_text "$F" "**$s**"; done
+require_text "$F" "no actionable stage"
+for k in brainstorming writing-plans subagent-driven-development executing-plans finishing-a-development-branch; do
+    require_text "$F" "superpowers:$k"; done
+require_text "$F" "origin/<default-branch>"
+require_text "$F" "Closes #<n>"
+require_text "$F" "limits.maxReviewRounds"
+require_text "$F" "limits.maxPrWatchRounds"
+require_order "$F" "## Proof" "Closes #<n>"
+F="skills/sp-issue/unattended.md"
+require_file "$F"
+require_text "$F" "Never end a turn with a question"
+require_text "$F" "**Assumptions**"
+require_text "$F" "**Needs attention**"
+require_text "$F" "Decompositions always stop"
+require_text "$F" "Two attempts, then \`needs-human\`"
+require_text "$F" "\`finish: pr\`, always"
+require_text "$F" "Cross-provider review: not run — <reason>"
+require_text "$F" "repo has no verify skill (run /sp-factory-onboard)"
+require_text "$F" "models.build"
+require_text "$F" "Answer every thread first"
+require_text "skills/sp-issue/SKILL.md" "no \`plan\` and no \`decomposition\` comment"
+require_text "skills/sp-issue/SKILL.md" "--head <branch>"
+require_text "skills/sp-issue/SKILL.md" "after the latest \`needs-human\` comment"
+forbid_text "skills/sp-issue/SKILL.md" "after the latest factory comment"
+require_text "skills/sp-issue/SKILL.md" "placement.never"
+require_text "skills/sp-issue/SKILL.md" "Needs human: <issue-url> — this environment is in placement.never"
+require_text "skills/sp-issue/SKILL.md" "t3_environment_read"
+require_text "skills/sp-issue/SKILL.md" "remove \`plan-approved\`"
+require_text "skills/sp-issue/unattended.md" "more than one \`verify-*\` skill"
+require_text "skills/sp-issue/unattended.md" "Never offered"
+
+# --- sp-factory ---
+F="skills/sp-factory/SKILL.md"
+require_file "$F"
+require_text "$F" "name: sp-factory"
+require_text "$F" "disable-model-invocation: true"
+require_text "$F" "<HARD-GATE>"
+require_text "$F" "</HARD-GATE>"
+require_order "$F" "<HARD-GATE>" "## Steps"
+for t in "placement.never" "whenNoWorker" "--dry-run" "-label:ai-in-progress -label:needs-human" "--limit 1000" \
+         "canonicalKey" "t3_thread_launch" "workspaceStrategy" "delegatedFrom" "titleContains: \"factory: \"" "t3_project_clone" "t3_project_create" \
+         "maxPerRepo" "Factory status" "Stale claims" "Stuck watches" "undo the claim" "dispatched at most once per run" \
+         "superpowers:sp-issue" "## Adapter: T3" "no dispatch adapter for this harness" "protocol.md" \
+         "../sp-worker-check/SKILL.md#preflight" "blocked by #"; do
+    require_text "$F" "$t"; done
+
+# --- sp-worker-check ---
+F="skills/sp-worker-check/SKILL.md"
+require_file "$F"
+require_text "$F" "name: sp-worker-check"
+require_text "$F" "disable-model-invocation: true"
+for t in "## Preflight" "## Full check" "## Foreman host" "## Guided link" "## Adapter: T3" "--preflight" \
+         "constraints" "claude auth status" "loggedIn" "codex login status" "gh auth status" "read:org" \
+         "node -v" "pnpm -v" "installed_plugins.json" "xcodebuild -version" "t3_environment_links" \
+         "t3 pair" "request_secret" "t3_environment_link" "<projectRoot>/factory" "Factory status" \
+         "\`--version\` alone does not prove a login" "never on a schedule"; do
+    require_text "$F" "$t"; done
+require_text "skills/sp-factory/SKILL.md" "../sp-worker-check/SKILL.md#preflight"
+for t in "placement.never" "skipped (never)" "no factory home project" "delegate_task" "t3_thread_launch"; do
+    require_text "$F" "$t"; done
+require_text "$F" "<!-- sp-factory:fleet -->"
+forbid_text "$F" "<!-- sp-factory:status -->"
+forbid_text "$F" "foreman-host"
+
+# --- sp-factory-onboard ---
+F="skills/sp-factory-onboard/SKILL.md"
+require_file "$F"
+require_text "$F" "name: sp-factory-onboard"
+require_text "$F" "disable-model-invocation: true"
+for t in "labels.json" "gh label create" "--force" "exclude" "astro.config" "\`requires\`" '"ios"' \
+         "superpowers:create-verification-skill" "do not set \`factory: true\`" "factory/onboard" \
+         "never merges" "one question at a time" ".superpowers.json"; do
+    require_text "$F" "$t"; done
+
+# --- proof ---
+F="skills/finishing-a-development-branch/pre-pr-checks.md"
+for t in "## Step B2: Publish evidence" "evidence.repo" "--depth 1 --filter=blob:none --no-checkout" "<repo>-<n>" \
+         "?raw=true\" width=\"640\">" "[▶ <feature>.mp4]" "10 MB" "evidence not published" "## Proof" \
+         "Checked at \`<sha>\`" "Proof: not run — <reason>" "Outside factory runs" "never \`raw.githubusercontent.com\`"; do
+    require_text "$F" "$t"; done
+require_order "$F" "## Step B2: Publish evidence" "## Step C: Fix loop"
+if [ "$(grep -c 'raw.githubusercontent.com' "$REPO_ROOT/$F")" -eq 1 ]; then
+    pass "$F mentions raw.githubusercontent.com only to forbid it"
+else
+    fail "$F must mention raw.githubusercontent.com exactly once (the never line)"
+fi
+
+# --- pr-watch factory ---
+F="skills/finishing-a-development-branch/pr-watch.md"
+for t in "## Adapter: T3" "watch_pull_request" "until: \"checks\"" "end the turn" "Do not call it again on a wake" \
+         "unwatch_pull_request" "Budget state comes from GitHub" "## Answer everything before stopping" \
+         "left for human review" "Replies never use a round" "noted, out of scope for this PR" \
+         "## In a factory run" "pr-ready" "stale since" "limits.maxPrWatchRounds" "../sp-factory/protocol.md" \
+         "bindToCurrentThread" "type: \"once\""; do
+    require_text "$F" "$t"; done
+require_order "$F" "## Answer everything before stopping" "## Report"
+
+# --- factory README ---
+for t in "### AI software factory" "/sp-factory" "sp-issue" "/sp-worker-check" "/sp-factory-onboard" \
+         "\`ai-ready\`" "\`plan-approved\`" "placement.never" "every 30 minutes" "every 6 hours" "never merges"; do
+    require_text "README.md" "$t"; done
+
 if [[ "$FAILURES" -gt 0 ]]; then
     echo "STATUS: FAILED ($FAILURES failure(s))"
     exit 1

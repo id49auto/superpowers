@@ -56,7 +56,7 @@ using the `databaseId` of the thread's first comment.
 | Reviewer | Recognize by | States | Re-trigger | Severity rule |
 |---|---|---|---|---|
 | CodeRabbit | author `coderabbitai[bot]` (REST) / `coderabbitai` (GraphQL) | reviewing / rate limited / clean / reviewed with findings (markers below). A rate limit counts for HEAD only when its `headCommitId` matches HEAD. | `@coderabbitai review`, after the wait. **Never** tick "Run on-demand review". | Every thread and outside-diff finding needs an answer, whatever its label. |
-| Grok PR Reviewer | body ends with `by Grok PR Reviewer` (posted from the PR author's account) | Present or absent. Never waited for. | None. | Classify each thread from its content (below). Minor and pre-existing threads do not block and need no reply; they go into the report. Anything else is handled like any finding. |
+| Grok PR Reviewer | body ends with `by Grok PR Reviewer` (posted from the PR author's account) | Present or absent. Never waited for. (Factory runs: see Answer everything before stopping.) | None. | Classify each thread from its content (below). Minor and pre-existing threads do not block and need no reply; they go into the report. Anything else is handled like any finding. |
 | Anyone else (humans, unknown bots) | any other thread | Not waited for; existing threads are handled. | None. | Every thread needs an answer. |
 
 **CodeRabbit** keeps one summary comment per PR and edits it in place. Read
@@ -148,7 +148,8 @@ registers: that is pending, never green.
   If none of these happens within 20 minutes, stop and report it under
   **Open**.
 
-**Budget:** at most 3 rounds of fixes (a CI fix counts) and 2 re-triggers.
+**Budget:** at most 3 rounds of fixes (a CI fix counts) (in factory runs,
+`limits.maxPrWatchRounds`) and 2 re-triggers.
 
 **Stop conditions — all must hold:**
 
@@ -171,8 +172,8 @@ registers: that is pending, never green.
    report. If CodeRabbit has reviewed before and only the post-fix
    re-review is limited, do not re-trigger: condition 2 is met once its
    threads and outside-diff findings are handled.
-2. **Fix round.** This uses one of the 3 rounds; when they are spent,
-   stop and report.
+2. **Fix round.** This uses one of the 3 rounds (factory runs:
+   `limits.maxPrWatchRounds`); when they are spent, stop and report.
    - Gather the failing checks, pending threads, and unhandled
      outside-diff findings. Apply `superpowers:receiving-code-review` to
      each finding: verify it against the code, then mark it *accepted* or
@@ -219,6 +220,52 @@ cross-review does:
   foreground. On waking, compare `date -u` with the target time; if it is
   early, sleep the rest before commenting.
 
+## Adapter: T3
+
+Used when `watch_pull_request` is available. The polling and sleeps in
+**Waiting** stay the fallback for every other harness. Here T3 wakes the
+thread, so you do not poll or sleep.
+
+1. **Register.** After the PR is created, call
+   `watch_pull_request(url, until: "checks")` once, then end the turn.
+   Do not call it again on a wake.
+2. **On every wake,** read the PR with the same `gh api` queries as above
+   and run EVALUATE, STOP?, ACT once. Then end the turn. "Register first"
+   applies as before: if the last action has not registered yet, end the
+   turn and wait for the next wake.
+3. **Budget state comes from GitHub,** not from the thread's memory.
+   Rounds are the `fix: address PR review and CI` commits made after the
+   PR was created. Re-triggers are our `@coderabbitai review` comments.
+   This survives context compaction.
+4. **Time-based waits** produce no wake: the CodeRabbit rate-limit wait,
+   and the watchdog for a reviewer or CI that never answers. For these,
+   call `schedule_task` once with `schedule: {type: "once", runAt}` and
+   `bindToCurrentThread: true`. It wakes this same thread once at
+   `runAt`, and the task removes itself after it runs (spike S2). It is a
+   single timer, not polling. Keep at most one pending timer: before
+   scheduling a new one, delete the previous one with
+   `delete_scheduled_task`. The timer's prompt is
+   `PR watch wake: <pr-url> — run step 2 of the T3 adapter`. The foreman's
+   "stuck watch" report remains the safety net.
+5. **On every stop,** call `unwatch_pull_request` and delete any pending
+   timer with `delete_scheduled_task` before handing back.
+
+## Answer everything before stopping
+
+Before any stop that is not clean (budget spent, a blocker that is not a
+thread, CodeRabbit stuck):
+
+- Every pending thread gets a fix commit while rounds remain, or a reply:
+  "rejected — <reason>", or
+  "not fixed in this PR: <why>; left for human review".
+- Every outside-diff finding is recorded in the report as Fixed, Rejected
+  or Deferred.
+- Replies never use a round.
+- **Factory runs only:** Grok Minor and pre-existing threads also get a
+  one-line reply: "noted, out of scope for this PR: minor" or "noted, out
+  of scope for this PR: pre-existing". Outside a factory run they still
+  need no reply.
+
 ## Report
 
 Every stop, clean or not, ends here. Write the report in chat:
@@ -228,6 +275,7 @@ Every stop, clean or not, ends here. Write the report in chat:
 Checks: green · CodeRabbit: no actionable comments (<sha>) · Rounds: 1/3
 - **Fixed:** <finding> — <sha>
 - **Rejected:** <finding> — <reason>
+- **Deferred:** <finding> — <why>
 - **Nitpicks (CodeRabbit):** <point>
 - **Minor (Grok):** <point>
 - **Pre-existing:** <point>
@@ -236,7 +284,7 @@ Checks: green · CodeRabbit: no actionable comments (<sha>) · Rounds: 1/3
 
 Write "none" for an empty list. If `verify` is on and a fix commit touched
 a user-facing feature, say in this section that
-verification was not re-run for it.
+verification was not re-run for it, unless re-proof (factory runs) re-ran it.
 
 Then write it into the PR body once. Read
 the current body (`gh pr view <n> --json body -q .body`). With your
@@ -246,3 +294,37 @@ leave the rest of the body untouched. Apply it with
 `gh pr edit <n> --body-file <file>`.
 
 The worktree stays in place.
+
+## In a factory run
+
+A factory run is this watch running inside `finishing-a-development-branch`
+invoked by `sp-issue`. Only then do these rules apply: the factory-only
+replies above, `limits.maxPrWatchRounds` as the round budget, the stop
+below, and re-proof. Marker formats, final lines and hand back are in
+[`../sp-factory/protocol.md`](../sp-factory/protocol.md); do not restate
+them.
+
+**Replies at every stop.** Every Grok Minor and pre-existing thread gets
+its one-line reply at every stop, clean or not. The clean stop counts
+those replies as part of "everything answered".
+
+**Red suite.** "No push on a red suite" wins. Discard the failed attempt
+and describe it in the `needs-human` Open list. The push-before-
+`needs-human` rule in protocol.md is met: every commit is already on the PR
+branch.
+
+**Stop.**
+
+- **Clean** (checks green, everything answered): post the `pr-ready`
+  comment on the issue.
+- **Otherwise:** once every thread is answered, post the `needs-human`
+  comment with the Open list and add the `needs-human` label, as
+  protocol.md says.
+
+**Re-proof.** At the stop, if fix commits touched features listed in
+`## Proof`, re-run Step B of `pre-pr-checks.md` for those features once,
+then Step B2 to republish their evidence. Update `## Proof` in the same
+single PR-body edit that writes `## PR watch`. `Checked at` is the PR head
+at re-proof. Untouched features keep their earlier evidence links, which
+stay valid because those features were not touched. A failed or impossible
+re-run marks that entry "stale since `<sha>`".
