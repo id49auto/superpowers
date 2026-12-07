@@ -1,7 +1,6 @@
 ---
 name: sp-intake
 description: Use when your human partner wants to turn an idea, spoken or typed, into a well-specified GitHub issue for the factory — interviews briefly, then creates the issue
-argument-hint: "[<owner>/<policy-repo>]"
 ---
 
 # sp-intake — Turn a brain dump into a factory issue
