@@ -377,6 +377,26 @@ require_text "skills/sp-issue/unattended.md" "Brainstorming: an intake issue's \
 require_text "skills/sp-issue/unattended.md" "Objection to an intake decision"
 require_text "skills/sp-issue/unattended.md" "../sp-factory/protocol.md#intake-issues"
 
+# --- sp-intake ---
+F="skills/sp-intake/SKILL.md"
+require_file "$F"
+require_text "$F" "name: sp-intake"
+forbid_text "$F" "disable-model-invocation"
+forbid_text "$F" "](../"
+forbid_text "$F" "](./"
+forbid_text "$F" "id49"
+forbid_text "$F" "tuliofaria"
+for t in "<!-- sp-intake v1 -->" "## Context" "## Goal" "## Expected behavior" "## Acceptance criteria" \
+         "## Out of scope" "## Decisions" "## Open questions" "## Adapter: GitHub MCP" "## Adapter: gh" \
+         "gh repo list" "gh api repos/<owner>/<repo>/contents/" "gh search issues" "gh issue create" "gh issue comment" "--label" \
+         "\"factory\": true" "allowGateSkip" "\`plan-gate:skip\`" "\`ai-ready\`" "backlog.owner" \
+         "one question at a time" "at most six" "same thing, or new?" "never *how*" \
+         "only after your human partner says yes" "Read back"; do
+    require_text "$F" "$t"; done
+for t in "migration" "auth or permissions" "payments or billing" "infra or deploy" "CI config" "secrets" "deletes data"; do
+    require_text "$F" "$t"; require_text "skills/sp-factory/protocol.md" "$t"; done
+require_order "$F" "## Decisions" "## Open questions"
+
 # --- sp-factory ---
 F="skills/sp-factory/SKILL.md"
 require_file "$F"
