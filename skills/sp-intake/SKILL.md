@@ -64,8 +64,10 @@ If you cannot read it, go on: you will need the repo named, and
      repo is not opted in, so the issue will not get `ai-ready`. Go on.
 3. **Light context.** Read the repo's README and `CLAUDE.md` or
    `AGENTS.md` (skip what is missing), enough to use the project's own
-   words. No code reading. Search the repo's open issues with a few words
-   from the dump. If one looks like the same thing, give its number and
+   words. No code reading. Search the repo's open issues
+   two or three times, each with different key terms from the dump
+   (e.g. the feature noun and the visible symptom), before deciding there
+   is no duplicate. If one looks like the same thing, give its number and
    title and ask "same thing, or new?". On "same", offer to add the dump,
    summarized in English, as a comment on that issue instead. If they
    accept, comment, say the number, and stop.
@@ -78,9 +80,11 @@ If you cannot read it, go on: you will need the repo named, and
    5. constraints: migration, production data, secrets, deadline.
 
    Ask *what* and *why*, never *how*: no questions about implementation.
-   When your human partner states a decision, record it with its reason;
-   if the reason is not clear, asking for it counts as one of the six. A
-   question they cannot or will not answer becomes an open question.
+   When your human partner states a decision, record it. Its reason is
+   only what they said or confirmed: if they gave none, ask why (it counts
+   toward the six) or record the decision without a reason.
+   Never supply a reason yourself. A question they cannot or will not
+   answer becomes an open question.
    The repo confirmation, the duplicate check, the gate-skip offer and the
    read-back do not count toward the six.
 5. **Gate skip offer.** Offer `plan-gate:skip` only when all of these
@@ -130,13 +134,17 @@ these sections in this order:
 - `## Context`: what exists today, in the project's words; related issues
   by number.
 - `## Acceptance criteria`: checkable bullets.
-- `## Decisions`: one bullet per decision your human partner took, each
-  written as "<decision> — because <reason>". The factory treats these as
+- `## Decisions`: one bullet per decision your human partner took,
+  written as "<decision> — because <reason>" when they gave or confirmed
+  a reason, else just "<decision>". The factory treats these as
   answers it must not re-ask, and objects only when one is wrong.
 - `## Open questions`: the questions left unanswered, one bullet each.
 - Omit any section that would be empty. Never fill one with a placeholder.
 - Write only what your human partner said or confirmed. No invented
-  requirements, no implementation plan.
+  requirements or reasons, no implementation plan.
+- The team and the worker read the issue.
+  Never write "your human partner" in the issue: write plainly
+  ("— so it can be changed later without touching the code").
 
 ## Adapter: GitHub MCP
 

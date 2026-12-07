@@ -396,6 +396,9 @@ for t in "<!-- sp-intake v1 -->" "## Context" "## Goal" "## Expected behavior" "
 for t in "migration" "auth or permissions" "payments or billing" "infra or deploy" "CI config" "secrets" "deletes data"; do
     require_text "$F" "$t"; require_text "skills/sp-factory/protocol.md" "$t"; done
 require_order "$F" "## Decisions" "## Open questions"
+require_text "$F" "Never supply a reason yourself"
+require_text "$F" "Never write \"your human partner\" in the issue"
+require_text "$F" "two or three times, each with different key terms"
 
 # --- sp-factory ---
 F="skills/sp-factory/SKILL.md"
