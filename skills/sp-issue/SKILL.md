@@ -56,6 +56,10 @@ detected stage.
    comments (ones that do not start with `<!-- sp-factory`) created
    after the latest `needs-human` comment are answers to it. They bind
    this run, in every stage, **execute** and **watch** included.
+   An issue whose body starts with `<!-- sp-intake v1 -->` is an intake
+   issue; its `## Decisions` bind this run as answers. So does a child's
+   `## Decisions`, copied from an intake parent
+   ([protocol.md](../sp-factory/protocol.md#intake-issues)).
 
 ## Read the state
 
@@ -93,7 +97,9 @@ Evaluate the rows top to bottom; the first match wins.
 ## new and continue
 
 **continue, first:** if the branch already holds a committed spec and plan
-for this issue, do not redo them.
+for this issue, do not redo them, unless an answer after the latest
+`needs-human` changes a decision the committed spec or plan depends on.
+Then redo from the spec.
 - **`gates: async`:** if a gate skip is in effect and no trigger holds
   for that plan, post the `plan` comment with `gate=skip` for the branch
   head and go to **execute**. Otherwise post the `plan` comment for the
@@ -115,6 +121,9 @@ Otherwise **continue** runs as **new** on the existing branch:
    already on the branch). Brainstorming hands off to
    `superpowers:writing-plans` as usual. [unattended.md](unattended.md)
    answers every gate.
+   - **Intake issue:** brainstorming takes `## Decisions` as answered and
+     does not re-ask them. An objection to one is a gate trigger, handled
+     as in [protocol.md](../sp-factory/protocol.md#intake-issues).
    - **Spec and plan are always written,** because the gate needs
      artifacts. Bounded work gets a short spec.
    - **Spike issue** ("can we…?"): post the findings in a `needs-human`

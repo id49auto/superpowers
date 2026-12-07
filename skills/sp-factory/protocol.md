@@ -41,7 +41,7 @@ Every comment the factory writes starts with a marker, so the factory can tell i
 |---|---|
 | `<!-- sp-factory:claim worker=<label> policy=<sha> -->` | "Claimed by `<label>`." |
 | `<!-- sp-factory:plan sha=<branch-head-sha> -->`, or `<!-- sp-factory:plan sha=<branch-head-sha> gate=skip -->` under a taken gate skip | The plan, with **Assumptions** and **Needs attention** sections and a link to the branch. If it exceeds GitHub's comment limit, a summary with links to the spec and plan files at that SHA. |
-| `<!-- sp-factory:decomposition -->`, or `<!-- sp-factory:decomposition gate=skip -->` under a taken gate skip | One line per child: repo, scope, order. Plus **Assumptions** and **Needs attention**. |
+| `<!-- sp-factory:decomposition -->`, or `<!-- sp-factory:decomposition gate=skip -->` under a taken gate skip | One line per child: repo, scope, order. For an intake parent or one carrying copied `## Decisions`, each line lists the decisions that concern that child, as changed by any feedback the revision accepted. Plus **Assumptions** and **Needs attention**. |
 | `<!-- sp-factory:children -->` | Links to the created child issues. |
 | `<!-- sp-factory:child parent=<parent-issue-url> -->` | Not a comment: the first line of a child issue's body. |
 | `<!-- sp-factory:pr-ready pr=<url> head=<sha> -->` | "PR ready for review." |
@@ -91,7 +91,8 @@ Triggers:
 - the plan's files (the union of every task's file list) number more than `limits.gateSkipMaxFiles`;
 - a decomposition has more than `limits.maxAutoChildren` children;
 - a decomposition of an issue whose body starts with the `child` marker (no nested decomposition without a human);
-- a revision: once your human partner has given feedback, the revised plan or decomposition waits.
+- a revision: once your human partner has given feedback, the revised plan or decomposition waits;
+- an objection to a decision of an intake issue ([Intake issues](#intake-issues)).
 
 A taken skip:
 
@@ -100,12 +101,35 @@ A taken skip:
 
 The PR review still happens. The factory never merges.
 
+## Intake issues
+
+An issue whose body starts with `<!-- sp-intake v1 -->` is an intake issue: your human partner decided its points before the run. Its sections are `## Context`, `## Goal`, `## Expected behavior`, `## Acceptance criteria`, `## Out of scope`, `## Decisions` and `## Open questions`. Any other issue is unchanged.
+
+**Decisions bind.** Each `## Decisions` item is an answer from your human partner given before the run, with the same weight as an answer in a comment after `needs-human`. Brainstorming does not re-ask a decided point and does not replace it with an assumption. A gap the decisions do not cover follows the usual rules: a written assumption, or `needs-human` when it changes the product. An `## Open questions` item still unanswered (not edited into the body, not answered in a comment) is an ordinary gap.
+
+**Objection.** Object to a decision only when it:
+
+- contradicts the code (for example, a field that does not exist);
+- is unsafe;
+- contradicts another decision;
+- misses a materially simpler path to the same `## Goal`.
+
+Style preferences are not objections. An objection is a gate trigger: it overrides `plan-gate:skip`, and it applies to plans and decompositions alike. Children created from a decomposition carry the parent's decisions that concern them, in their own `## Decisions` ([Decomposition](#decomposition)). A child's `## Decisions`, copied from an intake parent, binds the child's run the same way.
+
+- `gates: async`: the plan follows the decision. The `plan` (or `decomposition`) comment states, under **Needs attention**, "The issue decides X; I think it is wrong because Y; I propose Z." with X, Y and Z filled in. Approval keeps X. Feedback asking for Z is a revision.
+- `gates: auto`: there is no plan gate, so stop before committing a spec or plan that depends on the decision, and set `needs-human` with the same sentence. Neither proceed with a decision you object to nor swap it on your own. The human's answer after the `needs-human` comment settles the objection: follow it, and do not raise the same objection again. With no answer on hand-back, the issue's decision stands. A decomposition has its own gate under both `gates`: under `gates: auto` an objection in a decomposition waits at that gate, with the sentence under **Needs attention**. The `needs-human` stop applies to plans.
+
+Two decisions that contradict each other cannot both be followed: set `needs-human` naming the conflict, under either `gates`.
+
+**Version.** `v1` is the version this protocol knows. Any other version is an ordinary issue; say so under **Needs attention**.
+
 ## Decomposition
 
 After a valid approval of a `decomposition` comment (a skip approval included), the worker:
 
 1. Lists the parent's existing sub-issues first. A child whose title is already among the existing sub-issues is not created again, so an interrupted decomposition can be re-run. Then it creates each missing child in its repo, in order. Each child gets:
    - a body whose first line is the `child` marker, then the scope from the decomposition and a link to the parent;
+   - when the parent is an intake issue or carries copied `## Decisions`, a `## Decisions` section in that body, holding the decisions that concern that child, copied as written from the approved `decomposition` comment, not from the parent body;
    - the `ai-ready` label. Scope approval is inherited from the parent's approval;
    - `plan-gate:skip` too, when the `decomposition` comment carries `gate=skip`. Create the label in the child's repo first if it lacks it (`gh label create plan-gate:skip --repo <owner>/<repo> --color bfdadc --description "Factory: low risk, clear scope; skip plan approval (PR review still applies)"`; an "already exists" error is fine). Whether it takes effect is decided by the child's own repo config, in the child's own run.
 

@@ -275,6 +275,7 @@ require_text "$F" "-c model_reasoning_effort="
 require_text "$F" "--effort"
 
 # --- factory protocol ---
+require_text "skills/sp-factory/protocol.md" "not from the parent body"
 F="skills/sp-factory/protocol.md"
 require_file "$F"
 for l in ai-ready ai-in-progress awaiting-plan-approval plan-approved needs-human "ai-worker:<label>"; do require_text "$F" "\`$l\`"; done
@@ -313,6 +314,26 @@ require_text "$F" "never by the worker on its own judgment"
 require_text "$F" "limits.gateSkipMaxFiles"
 require_text "$F" "limits.maxAutoChildren"
 require_text "$F" "the revised plan or decomposition waits"
+require_text "$F" "## Intake issues"
+require_text "$F" "<!-- sp-intake v1 -->"
+for s in "## Context" "## Goal" "## Expected behavior" "## Acceptance criteria" "## Out of scope" "## Decisions" "## Open questions"; do
+    require_text "$F" "\`$s\`"; done
+require_text "$F" "The issue decides X; I think it is wrong because Y; I propose Z."
+require_text "$F" "an objection to a decision of an intake issue"
+require_text "$F" "is an ordinary gap"
+require_text "$F" "Any other version"
+require_text "$F" "Style preferences are not objections"
+require_text "$F" "carry the parent's decisions that concern them"
+require_text "$F" "A child's \`## Decisions\`, copied from an intake parent, binds the child's run the same way."
+require_text "$F" "when the parent is an intake issue or carries copied \`## Decisions\`"
+require_text "$F" "holding the decisions that concern that child"
+require_order "$F" "holding the decisions that concern that child" "2. Adds each child as a sub-issue"
+require_text "$F" "stop before committing a spec or plan that depends on the decision"
+require_text "$F" "do not raise the same objection again"
+require_text "$F" "With no answer on hand-back, the issue's decision stands."
+require_text "$F" "an objection in a decomposition waits at that gate"
+require_text "$F" "Two decisions that contradict each other"
+require_order "$F" "## Gate skip" "## Intake issues"
 
 # --- sp-issue ---
 F="skills/sp-issue/SKILL.md"
@@ -361,6 +382,47 @@ require_text "skills/sp-issue/SKILL.md" "t3_environment_read"
 require_text "skills/sp-issue/SKILL.md" "remove \`plan-approved\`"
 require_text "skills/sp-issue/unattended.md" "more than one \`verify-*\` skill"
 require_text "skills/sp-issue/unattended.md" "Never offered"
+require_text "skills/sp-issue/SKILL.md" "../sp-factory/protocol.md#intake-issues"
+require_text "skills/sp-issue/SKILL.md" "\`## Decisions\`"
+require_text "skills/sp-issue/unattended.md" "Brainstorming: an intake issue's \`## Decisions\`"
+require_text "skills/sp-issue/unattended.md" "Objection to an intake decision"
+require_text "skills/sp-issue/SKILL.md" "changes a decision the committed spec or plan depends on"
+require_text "skills/sp-issue/unattended.md" "../sp-factory/protocol.md#intake-issues"
+
+# --- sp-intake ---
+F="skills/sp-intake/SKILL.md"
+require_file "$F"
+require_text "$F" "name: sp-intake"
+forbid_text "$F" "disable-model-invocation"
+forbid_text "$F" "](../"
+forbid_text "$F" "](./"
+forbid_text "$F" "id49"
+forbid_text "$F" "tuliofaria"
+for t in "<!-- sp-intake v1 -->" "## Context" "## Goal" "## Expected behavior" "## Acceptance criteria" \
+         "## Out of scope" "## Decisions" "## Open questions" "## Adapter: GitHub MCP" "## Adapter: gh" \
+         "gh repo list" "gh api repos/<owner>/<repo>/contents/" "gh search issues" "gh issue create" "gh issue comment" "--label" \
+         "\"factory\": true" "allowGateSkip" "\`plan-gate:skip\`" "\`ai-ready\`" "backlog.owner" \
+         "one question at a time" "at most six" "same thing, or new?" "never *how*" \
+         "only after your human partner says yes" "Read back"; do
+    require_text "$F" "$t"; done
+for t in "migration" "auth or permissions" "payments or billing" "infra or deploy" "CI config" "secrets" "deletes data"; do
+    require_text "$F" "$t"; require_text "skills/sp-factory/protocol.md" "$t"; done
+require_order "$F" "## Decisions" "## Open questions"
+require_text "$F" "Never supply a reason yourself"
+require_text "$F" "Never write \"your human partner\" in the issue"
+require_text "$F" "two or three times, each with different key terms"
+require_text "$F" "the repo is opted in;"
+require_text "$F" "a key of \`profiles\`"
+require_text "$F" "fails on a missing label"
+require_text "$F" "without
+\`ai-ready\` and without the gate-skip offer"
+require_text "$F" "\`ai-in-progress\`, do not offer"
+require_text "$F" "then adds \`ai-ready\` themselves"
+require_text "$F" "decision in a few words"
+forbid_text "$F" "so it can be changed later"
+require_text "$F" "an owner other than"
+require_text "$F" "even if it was never asked"
+require_text "$F" "recompute opt-in"
 
 # --- sp-factory ---
 F="skills/sp-factory/SKILL.md"
@@ -434,6 +496,12 @@ require_order "$F" "## Answer everything before stopping" "## Report"
 for t in "### AI software factory" "/sp-factory" "sp-issue" "/sp-worker-check" "/sp-factory-onboard" \
          "\`ai-ready\`" "\`plan-approved\`" "placement.never" "every 30 minutes" "every 6 hours" "never merges"; do
     require_text "README.md" "$t"; done
+for t in "### Issue intake" "sp-intake" "<!-- sp-intake v1 -->" "https://api.githubcopilot.com/mcp/" \
+         "Authorization: Bearer <token>" "Issues: read and write" "Contents: read-only" "cd skills && zip -r /tmp/sp-intake.zip sp-intake" \
+         "Settings → Capabilities → Skills"; do
+    require_text "README.md" "$t"; done
+require_text "README.md" "and on the policy repo"
+require_order "README.md" "### AI software factory" "### Issue intake"
 
 if [[ "$FAILURES" -gt 0 ]]; then
     echo "STATUS: FAILED ($FAILURES failure(s))"
