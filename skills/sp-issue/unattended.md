@@ -14,6 +14,7 @@ answers it instead of your human partner.
 | Chain gate | In a factory run |
 |---|---|
 | Brainstorming: clarifying questions | The issue is the brief. A gap with a reasonable default becomes a written assumption. Product-changing ambiguity → `needs-human` with the question. |
+| Brainstorming: an intake issue's `## Decisions` | Answered. Follow them; never re-ask or replace them with an assumption ([protocol.md](../sp-factory/protocol.md#intake-issues)). |
 | Brainstorming: design and spec approval | Granted by `ai-ready`. Write the spec and go on. |
 | Writing-plans: plan approval | `gates: async` → post and stop. `gates: auto` → go on. Decompositions stop. A taken gate skip ([protocol.md](../sp-factory/protocol.md#gate-skip)) → post with `gate=skip` and go on, for plans and decompositions alike. |
 | Writing-plans: execution method | The resolved `execution`; `ask` resolves to `subagent` when a subagent tool exists, else `native`. |
@@ -39,6 +40,7 @@ record it, and let the next checkpoint catch it.
 |---|---|---|
 | A gap with a reasonable default | Assume. List it under **Assumptions** in the plan. | Assume. List it under **Assumptions** in the PR body. |
 | Product-changing ambiguity (two readings give different products; a business rule, price, legal text, or data deletion) | `needs-human` with the question | `needs-human` with the question |
+| Objection to an intake decision | Plan follows the decision; the objection sentence goes under **Needs attention**; the plan waits even under `plan-gate:skip` | `needs-human` with the objection sentence |
 | Migration | Allowed if the plan lists it under **Needs attention**. Approving the plan approves the migration. A migration is a gate-skip trigger, so the plan waits even under `plan-gate:skip`. | `needs-human` |
 | Secrets (create, rotate, read production env) | `needs-human` | `needs-human` |
 | Two failed attempts (BLOCKED, red suite, rejected push) | `needs-human` | `needs-human` |

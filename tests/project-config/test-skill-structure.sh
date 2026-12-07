@@ -371,6 +371,11 @@ require_text "skills/sp-issue/SKILL.md" "t3_environment_read"
 require_text "skills/sp-issue/SKILL.md" "remove \`plan-approved\`"
 require_text "skills/sp-issue/unattended.md" "more than one \`verify-*\` skill"
 require_text "skills/sp-issue/unattended.md" "Never offered"
+require_text "skills/sp-issue/SKILL.md" "../sp-factory/protocol.md#intake-issues"
+require_text "skills/sp-issue/SKILL.md" "\`## Decisions\`"
+require_text "skills/sp-issue/unattended.md" "Brainstorming: an intake issue's \`## Decisions\`"
+require_text "skills/sp-issue/unattended.md" "Objection to an intake decision"
+require_text "skills/sp-issue/unattended.md" "../sp-factory/protocol.md#intake-issues"
 
 # --- sp-factory ---
 F="skills/sp-factory/SKILL.md"

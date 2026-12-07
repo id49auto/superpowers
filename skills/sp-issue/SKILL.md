@@ -56,6 +56,9 @@ detected stage.
    comments (ones that do not start with `<!-- sp-factory`) created
    after the latest `needs-human` comment are answers to it. They bind
    this run, in every stage, **execute** and **watch** included.
+   An issue whose body starts with `<!-- sp-intake v1 -->` is an intake
+   issue; its `## Decisions` bind this run as answers
+   ([protocol.md](../sp-factory/protocol.md#intake-issues)).
 
 ## Read the state
 
@@ -115,6 +118,9 @@ Otherwise **continue** runs as **new** on the existing branch:
    already on the branch). Brainstorming hands off to
    `superpowers:writing-plans` as usual. [unattended.md](unattended.md)
    answers every gate.
+   - **Intake issue:** brainstorming takes `## Decisions` as answered and
+     does not re-ask them. An objection to one is a gate trigger, handled
+     as in [protocol.md](../sp-factory/protocol.md#intake-issues).
    - **Spec and plan are always written,** because the gate needs
      artifacts. Bounded work gets a short spec.
    - **Spike issue** ("can we…?"): post the findings in a `needs-human`
