@@ -63,8 +63,10 @@ are skipped.
    `.superpowers.json` on its default branch:
    - `"factory": true`, a `"profile"` that is a key of `profiles`, and
      the name matches no `exclude` glob → opted in;
-   - anything else (missing file included) → say in one sentence that the
-     repo is not opted in, so the issue will not get `ai-ready`. Go on.
+   - anything else (missing file included, or an owner other than
+     `backlog.owner`, which the foreman never sees) → say in one sentence
+     that the repo is not opted in, so the issue will not get `ai-ready`.
+     Go on.
 3. **Light context.** Read the repo's README and `CLAUDE.md` or
    `AGENTS.md` (skip what is missing), enough to use the project's own
    words. No code reading. Search the repo's open issues
@@ -91,6 +93,10 @@ are skipped.
    toward the six) or record the decision without a reason.
    Never supply a reason yourself. A question they cannot or will not
    answer becomes an open question.
+   Any material point still unclear when the questions run out (goal,
+   expected behavior, acceptance criteria, or a constraint) is recorded as
+   an open question too, even if it was never asked, so the issue does not
+   get `ai-ready`.
    The repo confirmation, the duplicate check, the gate-skip offer and the
    read-back do not count toward the six.
 5. **Gate skip offer.** Offer `plan-gate:skip` only when all of these
@@ -110,8 +116,10 @@ are skipped.
    every trigger when it runs.
 6. **Read back and create.** Read back title, repo, labels and each
    decision in a few words (decisions bind the run), and wait for a yes
-   or a correction. Then create the
-   issue and say its number. Labels:
+   or a correction. After a correction, apply it, recompute opt-in, open
+   questions and gate-skip eligibility (an earlier yes to skip no longer
+   holds if a trigger appeared or the repo changed), and read back again.
+   Create the issue only on a yes, and say its number. Labels:
    - `ai-ready` only when there are no open questions and the repo is
      opted in;
    - `plan-gate:skip` only on their yes in step 5.

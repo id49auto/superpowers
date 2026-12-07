@@ -275,6 +275,7 @@ require_text "$F" "-c model_reasoning_effort="
 require_text "$F" "--effort"
 
 # --- factory protocol ---
+require_text "skills/sp-factory/protocol.md" "not from the parent body"
 F="skills/sp-factory/protocol.md"
 require_file "$F"
 for l in ai-ready ai-in-progress awaiting-plan-approval plan-approved needs-human "ai-worker:<label>"; do require_text "$F" "\`$l\`"; done
@@ -324,8 +325,8 @@ require_text "$F" "Any other version"
 require_text "$F" "Style preferences are not objections"
 require_text "$F" "carry the parent's decisions that concern them"
 require_text "$F" "A child's \`## Decisions\`, copied from an intake parent, binds the child's run the same way."
-require_text "$F" "holding the parent's decisions that concern that child"
-require_order "$F" "holding the parent's decisions that concern that child" "2. Adds each child as a sub-issue"
+require_text "$F" "holding the decisions that concern that child"
+require_order "$F" "holding the decisions that concern that child" "2. Adds each child as a sub-issue"
 require_text "$F" "stop before committing a spec or plan that depends on the decision"
 require_text "$F" "do not raise the same objection again"
 require_text "$F" "With no answer on hand-back, the issue's decision stands."
@@ -416,6 +417,9 @@ require_text "$F" "\`ai-in-progress\`, do not offer"
 require_text "$F" "then adds \`ai-ready\` themselves"
 require_text "$F" "decision in a few words"
 forbid_text "$F" "so it can be changed later"
+require_text "$F" "an owner other than"
+require_text "$F" "even if it was never asked"
+require_text "$F" "recompute opt-in"
 
 # --- sp-factory ---
 F="skills/sp-factory/SKILL.md"

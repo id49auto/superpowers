@@ -41,7 +41,7 @@ Every comment the factory writes starts with a marker, so the factory can tell i
 |---|---|
 | `<!-- sp-factory:claim worker=<label> policy=<sha> -->` | "Claimed by `<label>`." |
 | `<!-- sp-factory:plan sha=<branch-head-sha> -->`, or `<!-- sp-factory:plan sha=<branch-head-sha> gate=skip -->` under a taken gate skip | The plan, with **Assumptions** and **Needs attention** sections and a link to the branch. If it exceeds GitHub's comment limit, a summary with links to the spec and plan files at that SHA. |
-| `<!-- sp-factory:decomposition -->`, or `<!-- sp-factory:decomposition gate=skip -->` under a taken gate skip | One line per child: repo, scope, order. Plus **Assumptions** and **Needs attention**. |
+| `<!-- sp-factory:decomposition -->`, or `<!-- sp-factory:decomposition gate=skip -->` under a taken gate skip | One line per child: repo, scope, order. For an intake parent, each line lists the decisions that concern that child, as changed by any feedback the revision accepted. Plus **Assumptions** and **Needs attention**. |
 | `<!-- sp-factory:children -->` | Links to the created child issues. |
 | `<!-- sp-factory:child parent=<parent-issue-url> -->` | Not a comment: the first line of a child issue's body. |
 | `<!-- sp-factory:pr-ready pr=<url> head=<sha> -->` | "PR ready for review." |
@@ -129,7 +129,7 @@ After a valid approval of a `decomposition` comment (a skip approval included), 
 
 1. Lists the parent's existing sub-issues first. A child whose title is already among the existing sub-issues is not created again, so an interrupted decomposition can be re-run. Then it creates each missing child in its repo, in order. Each child gets:
    - a body whose first line is the `child` marker, then the scope from the decomposition and a link to the parent;
-   - when the parent is an intake issue, a `## Decisions` section in that body, holding the parent's decisions that concern that child, copied as written;
+   - when the parent is an intake issue, a `## Decisions` section in that body, holding the decisions that concern that child, copied as written from the approved `decomposition` comment, not from the parent body;
    - the `ai-ready` label. Scope approval is inherited from the parent's approval;
    - `plan-gate:skip` too, when the `decomposition` comment carries `gate=skip`. Create the label in the child's repo first if it lacks it (`gh label create plan-gate:skip --repo <owner>/<repo> --color bfdadc --description "Factory: low risk, clear scope; skip plan approval (PR review still applies)"`; an "already exists" error is fine). Whether it takes effect is decided by the child's own repo config, in the child's own run.
 
