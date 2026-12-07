@@ -48,7 +48,9 @@ Read `factory.json` on its default branch. You need:
 
 If you cannot read it, go on: you will need the repo named,
 `allowGateSkip` counts as `false`, and the profile and `exclude` checks
-are skipped.
+are skipped. The opt-in cannot be verified then, so the repo counts as
+not opted in for labels: the issue is still drafted and created, without
+`ai-ready` and without the gate-skip offer, and you say so in one sentence.
 
 ## Steps
 
