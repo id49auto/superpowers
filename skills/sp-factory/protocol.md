@@ -91,7 +91,8 @@ Triggers:
 - the plan's files (the union of every task's file list) number more than `limits.gateSkipMaxFiles`;
 - a decomposition has more than `limits.maxAutoChildren` children;
 - a decomposition of an issue whose body starts with the `child` marker (no nested decomposition without a human);
-- a revision: once your human partner has given feedback, the revised plan or decomposition waits.
+- a revision: once your human partner has given feedback, the revised plan or decomposition waits;
+- an objection to a decision of an intake issue ([Intake issues](#intake-issues)).
 
 A taken skip:
 
@@ -99,6 +100,26 @@ A taken skip:
 - **Decomposition** (either `gates`): post the `decomposition` comment with `gate=skip`, add no label, and decompose in the same run.
 
 The PR review still happens. The factory never merges.
+
+## Intake issues
+
+An issue whose body starts with `<!-- sp-intake v1 -->` is an intake issue: your human partner decided its points before the run. Its sections are `## Context`, `## Goal`, `## Expected behavior`, `## Acceptance criteria`, `## Out of scope`, `## Decisions` and `## Open questions`. Any other issue is unchanged.
+
+**Decisions bind.** Each `## Decisions` item is an answer from your human partner given before the run, with the same weight as an answer in a comment after `needs-human`. Brainstorming does not re-ask a decided point and does not replace it with an assumption. A gap the decisions do not cover follows the usual rules: a written assumption, or `needs-human` when it changes the product. An `## Open questions` item still unanswered (not edited into the body, not answered in a comment) is an ordinary gap.
+
+**Objection.** Object to a decision only when it:
+
+- contradicts the code (for example, a field that does not exist);
+- is unsafe;
+- contradicts another decision;
+- misses a materially simpler path to the same `## Goal`.
+
+Style preferences are not objections. An objection is a gate trigger: it overrides `plan-gate:skip`, and it applies to plans and decompositions alike. Children created from a decomposition carry the decisions that concern them.
+
+- `gates: async`: the plan follows the decision. The `plan` (or `decomposition`) comment states, under **Needs attention**, "The issue decides X; I think it is wrong because Y; I propose Z." with X, Y and Z filled in. Approval keeps X. Feedback asking for Z is a revision.
+- `gates: auto`: there is no plan gate, so set `needs-human` with the same sentence. Neither proceed with a decision you object to nor swap it on your own.
+
+**Version.** `v1` is the version this protocol knows. Any other version is an ordinary issue; say so under **Needs attention**.
 
 ## Decomposition
 

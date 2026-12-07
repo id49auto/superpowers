@@ -313,6 +313,16 @@ require_text "$F" "never by the worker on its own judgment"
 require_text "$F" "limits.gateSkipMaxFiles"
 require_text "$F" "limits.maxAutoChildren"
 require_text "$F" "the revised plan or decomposition waits"
+require_text "$F" "## Intake issues"
+require_text "$F" "<!-- sp-intake v1 -->"
+for s in "## Context" "## Goal" "## Expected behavior" "## Acceptance criteria" "## Out of scope" "## Decisions" "## Open questions"; do
+    require_text "$F" "\`$s\`"; done
+require_text "$F" "The issue decides X; I think it is wrong because Y; I propose Z."
+require_text "$F" "an objection to a decision of an intake issue"
+require_text "$F" "is an ordinary gap"
+require_text "$F" "Any other version"
+require_text "$F" "Style preferences are not objections"
+require_order "$F" "## Gate skip" "## Intake issues"
 
 # --- sp-issue ---
 F="skills/sp-issue/SKILL.md"
