@@ -469,6 +469,11 @@ require_order "$F" "## Answer everything before stopping" "## Report"
 for t in "### AI software factory" "/sp-factory" "sp-issue" "/sp-worker-check" "/sp-factory-onboard" \
          "\`ai-ready\`" "\`plan-approved\`" "placement.never" "every 30 minutes" "every 6 hours" "never merges"; do
     require_text "README.md" "$t"; done
+for t in "### Issue intake" "sp-intake" "<!-- sp-intake v1 -->" "https://api.githubcopilot.com/mcp/" \
+         "Authorization: Bearer <token>" "Issues: read and write" "Contents: read-only" "zip -r sp-intake.zip sp-intake" \
+         "Settings → Capabilities → Skills"; do
+    require_text "README.md" "$t"; done
+require_order "README.md" "### AI software factory" "### Issue intake"
 
 if [[ "$FAILURES" -gt 0 ]]; then
     echo "STATUS: FAILED ($FAILURES failure(s))"

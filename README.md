@@ -381,6 +381,28 @@ Scheduling is not set up for you. Create two tasks on the foreman host (the `for
 | `sp-factory id49/factory` | every 30 minutes |
 | `sp-worker-check` (full) | every 6 hours |
 
+### Issue intake
+
+`sp-intake` turns a brain dump, spoken or typed, into one well-specified GitHub issue the factory can run without asking again. It works in the Claude app's voice mode and in Claude Code. It listens, asks a few short questions about the *what* and *why* (never the *how*), reads back the title, repo and labels, then creates the issue. It sets `ai-ready` only when nothing is left open and the repo is opted in.
+
+The issue body starts with `<!-- sp-intake v1 -->`. Decisions in it bind: `sp-issue` does not re-ask them. An objection stops at the plan gate, or at `needs-human` when there is none, in the form "The issue decides X; I think it is wrong because Y; I propose Z."
+
+App setup (once):
+
+1. Create a fine-grained personal access token with Issues: read and write, Contents: read-only, and Metadata: read-only, on the repos the factory handles. Keep it at exactly that. The connector exposes every tool of the GitHub MCP server (merge, push, file edits) whatever toolset header you set, so only the token's permissions limit what it can do.
+2. Add a custom connector in Claude. URL `https://api.githubcopilot.com/mcp/`, header `Authorization: Bearer <token>`.
+3. Zip the skill and upload it in Settings → Capabilities → Skills:
+
+   ```bash
+   cd skills && zip -r sp-intake.zip sp-intake
+   ```
+
+4. Add a line to your claude.ai profile preferences: "My factory policy repo is `<owner>/factory`."
+
+In Claude Code or T3, run `/sp-intake <owner>/<policy-repo>`. Without an argument it uses the repo named in your own instructions, else asks once.
+
+Re-upload the zip when the format version (`sp-intake v1`) changes.
+
 ## The Basic Workflow
 
 1. **brainstorming** - Activates before writing code. Refines rough ideas through questions, explores alternatives, presents design in sections for validation. Saves design document.
