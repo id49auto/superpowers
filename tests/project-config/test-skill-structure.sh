@@ -322,6 +322,15 @@ require_text "$F" "an objection to a decision of an intake issue"
 require_text "$F" "is an ordinary gap"
 require_text "$F" "Any other version"
 require_text "$F" "Style preferences are not objections"
+require_text "$F" "carry the parent's decisions that concern them"
+require_text "$F" "A child's \`## Decisions\`, copied from an intake parent, binds the child's run the same way."
+require_text "$F" "holding the parent's decisions that concern that child"
+require_order "$F" "holding the parent's decisions that concern that child" "2. Adds each child as a sub-issue"
+require_text "$F" "stop before committing a spec or plan that depends on the decision"
+require_text "$F" "do not raise the same objection again"
+require_text "$F" "With no answer on hand-back, the issue's decision stands."
+require_text "$F" "an objection in a decomposition waits at that gate"
+require_text "$F" "Two decisions that contradict each other"
 require_order "$F" "## Gate skip" "## Intake issues"
 
 # --- sp-issue ---
@@ -375,6 +384,7 @@ require_text "skills/sp-issue/SKILL.md" "../sp-factory/protocol.md#intake-issues
 require_text "skills/sp-issue/SKILL.md" "\`## Decisions\`"
 require_text "skills/sp-issue/unattended.md" "Brainstorming: an intake issue's \`## Decisions\`"
 require_text "skills/sp-issue/unattended.md" "Objection to an intake decision"
+require_text "skills/sp-issue/SKILL.md" "changes a decision the committed spec or plan depends on"
 require_text "skills/sp-issue/unattended.md" "../sp-factory/protocol.md#intake-issues"
 
 # --- sp-intake ---
@@ -399,6 +409,13 @@ require_order "$F" "## Decisions" "## Open questions"
 require_text "$F" "Never supply a reason yourself"
 require_text "$F" "Never write \"your human partner\" in the issue"
 require_text "$F" "two or three times, each with different key terms"
+require_text "$F" "the repo is opted in;"
+require_text "$F" "a key of \`profiles\`"
+require_text "$F" "fails on a missing label"
+require_text "$F" "\`ai-in-progress\`, do not offer"
+require_text "$F" "then adds \`ai-ready\` themselves"
+require_text "$F" "decision in a few words"
+forbid_text "$F" "so it can be changed later"
 
 # --- sp-factory ---
 F="skills/sp-factory/SKILL.md"
@@ -473,9 +490,10 @@ for t in "### AI software factory" "/sp-factory" "sp-issue" "/sp-worker-check" "
          "\`ai-ready\`" "\`plan-approved\`" "placement.never" "every 30 minutes" "every 6 hours" "never merges"; do
     require_text "README.md" "$t"; done
 for t in "### Issue intake" "sp-intake" "<!-- sp-intake v1 -->" "https://api.githubcopilot.com/mcp/" \
-         "Authorization: Bearer <token>" "Issues: read and write" "Contents: read-only" "zip -r sp-intake.zip sp-intake" \
+         "Authorization: Bearer <token>" "Issues: read and write" "Contents: read-only" "cd skills && zip -r /tmp/sp-intake.zip sp-intake" \
          "Settings → Capabilities → Skills"; do
     require_text "README.md" "$t"; done
+require_text "README.md" "and on the policy repo"
 require_order "README.md" "### AI software factory" "### Issue intake"
 
 if [[ "$FAILURES" -gt 0 ]]; then

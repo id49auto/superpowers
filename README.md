@@ -389,12 +389,12 @@ The issue body starts with `<!-- sp-intake v1 -->`. Decisions in it bind: `sp-is
 
 App setup (once):
 
-1. Create a fine-grained personal access token with Issues: read and write, Contents: read-only, and Metadata: read-only, on the repos the factory handles. Keep it at exactly that. The connector exposes every tool of the GitHub MCP server (merge, push, file edits) whatever toolset header you set, so only the token's permissions limit what it can do.
+1. Create a fine-grained personal access token with Issues: read and write, Contents: read-only, and Metadata: read-only, on the repos the factory handles and on the policy repo (`sp-intake` reads `factory.json` there). Keep it at exactly that. The connector exposes every tool of the GitHub MCP server (merge, push, file edits) whatever toolset header you set, so only the token's permissions limit what it can do.
 2. Add a custom connector in Claude. URL `https://api.githubcopilot.com/mcp/`, header `Authorization: Bearer <token>`.
-3. Zip the skill and upload it in Settings → Capabilities → Skills:
+3. Zip the skill outside the repo and upload `/tmp/sp-intake.zip` in Settings → Capabilities → Skills:
 
    ```bash
-   cd skills && zip -r sp-intake.zip sp-intake
+   cd skills && zip -r /tmp/sp-intake.zip sp-intake
    ```
 
 4. Add a line to your claude.ai profile preferences: "My factory policy repo is `<owner>/factory`."

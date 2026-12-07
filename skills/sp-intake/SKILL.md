@@ -42,11 +42,13 @@ Read `factory.json` on its default branch. You need:
 | Field | Use |
 |---|---|
 | `backlog.owner` | The org whose repos you list. |
+| `profiles` | Its keys are the valid profiles. |
 | `profiles.<name>.allowGateSkip` | Whether a repo on that profile may skip the plan gate. |
 | `exclude` | Repo-name globs the factory never handles. |
 
-If you cannot read it, go on: you will need the repo named, and
-`allowGateSkip` counts as `false`.
+If you cannot read it, go on: you will need the repo named,
+`allowGateSkip` counts as `false`, and the profile and `exclude` checks
+are skipped.
 
 ## Steps
 
@@ -59,7 +61,8 @@ If you cannot read it, go on: you will need the repo named, and
    by fit with the dump, and confirm the best match by name
    ("<repo>, right?"). Then read that repo's
    `.superpowers.json` on its default branch:
-   - `"factory": true`, and the name matches no `exclude` glob → opted in;
+   - `"factory": true`, a `"profile"` that is a key of `profiles`, and
+     the name matches no `exclude` glob → opted in;
    - anything else (missing file included) → say in one sentence that the
      repo is not opted in, so the issue will not get `ai-ready`. Go on.
 3. **Light context.** Read the repo's README and `CLAUDE.md` or
@@ -70,7 +73,10 @@ If you cannot read it, go on: you will need the repo named, and
    is no duplicate. If one looks like the same thing, give its number and
    title and ask "same thing, or new?". On "same", offer to add the dump,
    summarized in English, as a comment on that issue instead. If they
-   accept, comment, say the number, and stop.
+   accept, comment, say the number, and stop. If that issue carries
+   `ai-in-progress`, do not offer: say the factory owns it, so a comment
+   there counts as plan feedback or a `needs-human` answer, and let your
+   human partner decide.
 4. **Gaps.** Ask only about what is still missing, one question at a time,
    at most six questions in all, in this order:
    1. goal: why this matters;
@@ -89,6 +95,7 @@ If you cannot read it, go on: you will need the repo named, and
    read-back do not count toward the six.
 5. **Gate skip offer.** Offer `plan-gate:skip` only when all of these
    hold:
+   - the repo is opted in;
    - the task is small and every point is decided (no open questions);
    - nothing in it touches a migration, auth or permissions,
      payments or billing, infra or deploy, CI config, or secrets,
@@ -101,8 +108,9 @@ If you cannot read it, go on: you will need the repo named, and
    Ask once, in one sentence: skip the plan approval for this one? Add
    the label only after your human partner says yes. The factory re-checks
    every trigger when it runs.
-6. **Read back and create.** Read back title, repo and labels in one or
-   two sentences, and wait for a yes or a correction. Then create the
+6. **Read back and create.** Read back title, repo, labels and each
+   decision in a few words (decisions bind the run), and wait for a yes
+   or a correction. Then create the
    issue and say its number. Labels:
    - `ai-ready` only when there are no open questions and the repo is
      opted in;
@@ -110,7 +118,8 @@ If you cannot read it, go on: you will need the repo named, and
 
    Fetch the created issue and check its labels. If one is missing (it
    may not exist in the repo), say which; do not create labels. With open questions,
-   say the issue waits without `ai-ready` until they answer.
+   say the issue waits without `ai-ready`: your human partner answers in
+   the issue, then adds `ai-ready` themselves.
 
 If no tool can reach GitHub, say so and give the title and body as text to
 paste.
@@ -144,7 +153,7 @@ these sections in this order:
   requirements or reasons, no implementation plan.
 - The team and the worker read the issue.
   Never write "your human partner" in the issue: write plainly
-  ("— so it can be changed later without touching the code").
+  ("<name> wants X" → "X").
 
 ## Adapter: GitHub MCP
 
@@ -171,5 +180,7 @@ a temporary file.
 - **Create an issue with labels:**
   `gh issue create --repo <owner>/<repo> --title "<title>" --body-file <file> --label <label>`,
   one `--label` per label and none when no label applies. Check it with
-  `gh issue view <n> --repo <owner>/<repo> --json labels`.
+  `gh issue view <n> --repo <owner>/<repo> --json labels`. If
+  `gh issue create` fails on a missing label, say which label, create the
+  issue without it, and tell your human partner.
 - **Comment on an issue:** `gh issue comment <n> --repo <owner>/<repo> --body-file <file>`

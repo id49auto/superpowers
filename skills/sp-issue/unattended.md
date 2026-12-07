@@ -40,7 +40,7 @@ record it, and let the next checkpoint catch it.
 |---|---|---|
 | A gap with a reasonable default | Assume. List it under **Assumptions** in the plan. | Assume. List it under **Assumptions** in the PR body. |
 | Product-changing ambiguity (two readings give different products; a business rule, price, legal text, or data deletion) | `needs-human` with the question | `needs-human` with the question |
-| Objection to an intake decision | Plan follows the decision; the objection sentence goes under **Needs attention**; the plan waits even under `plan-gate:skip` | `needs-human` with the objection sentence |
+| Objection to an intake decision | Plan follows the decision; the objection sentence goes under **Needs attention**; the plan waits even under `plan-gate:skip` | `needs-human` with the objection sentence (a decomposition waits at its own gate instead) |
 | Migration | Allowed if the plan lists it under **Needs attention**. Approving the plan approves the migration. A migration is a gate-skip trigger, so the plan waits even under `plan-gate:skip`. | `needs-human` |
 | Secrets (create, rotate, read production env) | `needs-human` | `needs-human` |
 | Two failed attempts (BLOCKED, red suite, rejected push) | `needs-human` | `needs-human` |

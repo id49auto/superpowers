@@ -114,10 +114,12 @@ An issue whose body starts with `<!-- sp-intake v1 -->` is an intake issue: your
 - contradicts another decision;
 - misses a materially simpler path to the same `## Goal`.
 
-Style preferences are not objections. An objection is a gate trigger: it overrides `plan-gate:skip`, and it applies to plans and decompositions alike. Children created from a decomposition carry the decisions that concern them.
+Style preferences are not objections. An objection is a gate trigger: it overrides `plan-gate:skip`, and it applies to plans and decompositions alike. Children created from a decomposition carry the parent's decisions that concern them, in their own `## Decisions` ([Decomposition](#decomposition)). A child's `## Decisions`, copied from an intake parent, binds the child's run the same way.
 
 - `gates: async`: the plan follows the decision. The `plan` (or `decomposition`) comment states, under **Needs attention**, "The issue decides X; I think it is wrong because Y; I propose Z." with X, Y and Z filled in. Approval keeps X. Feedback asking for Z is a revision.
-- `gates: auto`: there is no plan gate, so set `needs-human` with the same sentence. Neither proceed with a decision you object to nor swap it on your own.
+- `gates: auto`: there is no plan gate, so stop before committing a spec or plan that depends on the decision, and set `needs-human` with the same sentence. Neither proceed with a decision you object to nor swap it on your own. The human's answer after the `needs-human` comment settles the objection: follow it, and do not raise the same objection again. With no answer on hand-back, the issue's decision stands. A decomposition has its own gate under both `gates`: under `gates: auto` an objection in a decomposition waits at that gate, with the sentence under **Needs attention**. The `needs-human` stop applies to plans.
+
+Two decisions that contradict each other cannot both be followed: set `needs-human` naming the conflict, under either `gates`.
 
 **Version.** `v1` is the version this protocol knows. Any other version is an ordinary issue; say so under **Needs attention**.
 
@@ -127,6 +129,7 @@ After a valid approval of a `decomposition` comment (a skip approval included), 
 
 1. Lists the parent's existing sub-issues first. A child whose title is already among the existing sub-issues is not created again, so an interrupted decomposition can be re-run. Then it creates each missing child in its repo, in order. Each child gets:
    - a body whose first line is the `child` marker, then the scope from the decomposition and a link to the parent;
+   - when the parent is an intake issue, a `## Decisions` section in that body, holding the parent's decisions that concern that child, copied as written;
    - the `ai-ready` label. Scope approval is inherited from the parent's approval;
    - `plan-gate:skip` too, when the `decomposition` comment carries `gate=skip`. Create the label in the child's repo first if it lacks it (`gh label create plan-gate:skip --repo <owner>/<repo> --color bfdadc --description "Factory: low risk, clear scope; skip plan approval (PR review still applies)"`; an "already exists" error is fine). Whether it takes effect is decided by the child's own repo config, in the child's own run.
 
