@@ -116,7 +116,9 @@ For each `workers[]` entry whose `env` is not in `placement.never`:
   `maxParallel` minus its live runs, never below 0.
 - Last dispatch: the creation time of the worker's newest run titled
   `factory: <owner>/<repo>#<n>`, in any status, settled or not. None if
-  the worker has no such run. Placement uses it to rotate.
+  the worker has no such run. Placement uses it to rotate. If the lookup
+  fails or a page cannot be read, Last dispatch is "unknown", never None:
+  report it.
 
 A dispatch is allowed only while the fleet's live runs, all workers
 together, are fewer than `limits.maxParallel`. Every dispatch of this run
@@ -204,12 +206,13 @@ For each item, in queue order:
   live runs for this repo across the fleet. Runs for a repo are counted by
   the title prefix `factory: <owner>/<repo>#`.
 - **Choice:** the least recently dispatched candidate: the oldest Last
-  dispatch, a worker with none first, then `factory.json` order. Pick a
-  reserve worker only when no other worker is a candidate. A worker with
-  `"reserve": true` in `factory.json` is a reserve worker; among reserve
-  workers the same rotation applies. Every dispatch of this run becomes
-  its worker's Last dispatch, so two items of one run go to different
-  workers when both have a free slot.
+  dispatch, a worker with none first, a worker with "unknown" last, then
+  `factory.json` order. Pick a reserve worker only when no other worker
+  is a candidate. A worker with `"reserve": true` in `factory.json` is a
+  reserve worker; among reserve workers the same rotation applies. Every dispatch of this run (with
+  `--dry-run`, every would-dispatch) becomes its worker's Last dispatch
+  and takes one of its free slots, so two items of one run go to
+  different workers when both have a free slot.
 - **None, or the fleet is at `limits.maxParallel`:** the item is
   "waiting". Leave it untouched and report why (no worker with the tags,
   no free slot, repo at `maxPerRepo`, fleet full).
