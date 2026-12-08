@@ -28,7 +28,7 @@ head, as the foreman does. Fields used:
 
 | Field | Use |
 |---|---|
-| `workers[]`: `env`, `label`, `tags`, `maxParallel`, `foreman` | The fleet. A worker with no `env` is reported "no env" and is not checked. |
+| `workers[]`: `env`, `label`, `tags`, `maxParallel`, `foreman`, `reserve` | The fleet. A worker with no `env` is reported "no env" and is not checked. A reserve worker is checked like any other; the report marks it "reserve". |
 | `placement.never` | Env ids that are never checked and never dispatched to. List each in the output as "skipped (never)". |
 | `placement.projectRoot` | The expected layout. Each worker's home project is `<projectRoot>/factory`. |
 | `models` | The providers (for example `claudeAgent`, `codex`) and models the policy names. |
