@@ -370,6 +370,8 @@ Hard rules:
 - The factory never merges, never force-pushes and never resolves others' review threads.
 - `needs-human` and stop on product ambiguity, two failed attempts, secrets, and migrations under `gates: auto`.
 
+Placement rotates: each dispatch goes to the free worker that received one least recently. A worker with `"reserve": true` in `factory.json` (for example the foreman host) gets work only when no other worker has a free slot.
+
 Labels: `ai-ready` (your human partner approves the scope), `ai-in-progress` (the factory owns it), `awaiting-plan-approval`, `plan-approved`, `needs-human`, and `ai-worker:<label>`, created on demand. With `gates: async` the worker posts the plan as an issue comment and waits for your human partner to add `plan-approved` (removing `awaiting-plan-approval` at the same time is fine). With `gates: auto` there is no plan gate. Decompositions into child issues always wait for a human.
 
 Onboard a repo: run `/sp-factory-onboard` in it. It checks the repo against the policy's `exclude` globs, offers the labels, writes the factory keys, and opens the PR. Merge it, and the next foreman pass sees the repo.

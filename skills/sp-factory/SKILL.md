@@ -114,6 +114,9 @@ For each `workers[]` entry whose `env` is not in `placement.never`:
   thread list cannot be read has unknown live runs. Report it.
 - Free slots: 0 for a worker with capacity 0; otherwise the worker's
   `maxParallel` minus its live runs, never below 0.
+- Last dispatch: the creation time of the worker's newest run titled
+  `factory: <owner>/<repo>#<n>`, in any status, settled or not. None if
+  the worker has no such run. Placement uses it to rotate.
 
 A dispatch is allowed only while the fleet's live runs, all workers
 together, are fewer than `limits.maxParallel`. Every dispatch of this run
@@ -200,7 +203,13 @@ For each item, in queue order:
   `requires`, with a free slot, and with fewer than `limits.maxPerRepo`
   live runs for this repo across the fleet. Runs for a repo are counted by
   the title prefix `factory: <owner>/<repo>#`.
-- **Choice:** the most free slots, then `factory.json` order.
+- **Choice:** the least recently dispatched candidate: the oldest Last
+  dispatch, a worker with none first, then `factory.json` order. Pick a
+  reserve worker only when no other worker is a candidate. A worker with
+  `"reserve": true` in `factory.json` is a reserve worker; among reserve
+  workers the same rotation applies. Every dispatch of this run becomes
+  its worker's Last dispatch, so two items of one run go to different
+  workers when both have a free slot.
 - **None, or the fleet is at `limits.maxParallel`:** the item is
   "waiting". Leave it untouched and report why (no worker with the tags,
   no free slot, repo at `maxPerRepo`, fleet full).
@@ -301,8 +310,9 @@ next run's report covers it.
 - skipped: excluded, not opted in, no profile, blocked by #<x>, changed
   since the search;
 - placement, claim and dispatch failures;
-- the fleet table: worker, preflight (PASS, or FAIL with the reason), live
-  runs, free slots, dispatched this run;
+- the fleet table: worker (with "reserve: yes" for a reserve worker),
+  preflight (PASS, or FAIL with the reason), live runs, free slots, Last
+  dispatch, dispatched this run;
 - **Stale claims** (see below);
 - **Stuck watches** (see below);
 - the backlog size, and the 1000 cap if hit.
@@ -366,6 +376,7 @@ of a paged list (`cursor`).
 | 1. Who am I | `t3_environment_read()` → `environmentId`. |
 | 3. Preflight | As [Preflight](../sp-worker-check/SKILL.md#preflight) says: `t3_environment_links` (linked and answering), `orchestrator_capabilities(environmentId)` (providers without `constraints`, models in the catalog). |
 | 3. Live runs | `t3_thread_list(environmentId, allProjects: true, titleContains: "factory: ", statuses: [preparing, queued, starting, running])`. Keep the titles that start with `factory: ` and read `<owner>/<repo>#<n>` from them. |
+| 3. Last dispatch | `t3_thread_list(environmentId, allProjects: true, titleContains: "factory: ")`, all statuses, settled or not. Keep titles of the form `factory: <owner>/<repo>#<n>` and take the newest `createdAt`. The list is newest-updated first, so page with `cursor` only until a thread's `updatedAt` is older than the newest `createdAt` found. |
 | 3. Factory root | `t3_project_list(environmentId)` → the project with `repositoryIdentity.canonicalKey == "github.com/<owner>/factory"`. `<root>` is the parent directory of its `workspaceRoot`. |
 | 6. Project | `t3_project_list(environmentId)` → keep `repositoryIdentity.canonicalKey == "github.com/<owner>/<repo>"`, then the one whose `workspaceRoot` is `<root>/<repo>`. None: `t3_project_clone(environmentId, repository: "<owner>/<repo>", destinationPath: "<root>/<repo>")`, then `t3_project_create(environmentId, title: "<repo>", workspaceRoot: "<root>/<repo>")`. |
 | 8. Dispatch | `t3_thread_launch` (below). |

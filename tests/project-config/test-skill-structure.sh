@@ -302,6 +302,7 @@ require_text "$F" "pushes the branch"
 require_text "$F" "existing sub-issues"
 forbid_text "$F" "must also equal"
 require_text "$F" "<!-- sp-factory:fleet -->"
+require_text "skills/sp-worker-check/SKILL.md" "\`maxParallel\`, \`foreman\`, \`reserve\`"
 require_text "$F" "removes \`plan-approved\`"
 require_text "$F" "the issue carries it now"
 require_text "$F" "has no feedback"
@@ -440,6 +441,11 @@ for t in "placement.never" "whenNoWorker" "--dry-run" "-label:ai-in-progress -la
          "protocol.md#threads" "8. Settle earlier threads"; do
     require_text "$F" "$t"; done
 require_text "skills/sp-factory/protocol.md" "removing \`awaiting-plan-approval\` too is fine"
+# round-robin placement, reserve workers
+for t in "Last dispatch" "\"reserve\": true" "least recently dispatched" "reserve worker only when no other worker is a candidate" \
+         "reserve: yes"; do
+    require_text "skills/sp-factory/SKILL.md" "$t"; done
+forbid_text "skills/sp-factory/SKILL.md" "**Choice:** the most free slots, then \`factory.json\` order."
 
 # --- sp-worker-check ---
 F="skills/sp-worker-check/SKILL.md"
@@ -502,6 +508,7 @@ for t in "### Issue intake" "sp-intake" "<!-- sp-intake v1 -->" "https://api.git
     require_text "README.md" "$t"; done
 require_text "README.md" "and on the policy repo"
 require_order "README.md" "### AI software factory" "### Issue intake"
+require_text "README.md" "\"reserve\": true"
 
 if [[ "$FAILURES" -gt 0 ]]; then
     echo "STATUS: FAILED ($FAILURES failure(s))"
