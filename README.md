@@ -397,7 +397,7 @@ App setup (once):
    cd skills && zip -r /tmp/sp-intake.zip sp-intake
    ```
 
-4. Add a line to your claude.ai profile preferences: "My factory policy repo is `<owner>/factory`."
+4. Add a line to your claude.ai instructions (Settings → Your Claude → Instructions): "My factory policy repo is `<owner>/factory`."
 
 In Claude Code or T3, run `/sp-intake <owner>/<policy-repo>`. Without an argument it uses the repo named in your own instructions, else asks once.
 

@@ -37,4 +37,14 @@ All `sp-issue` runs: skills from this branch, model Sonnet, sandbox `gates: asyn
 
 ## End to end
 
-Pending: after merge and the worker update (plan Task 9).
+Run on 2026-12-07 with 6.4.2-tf.6 on all three workers and the skill zip uploaded to the Claude app.
+
+| Step | Result |
+|---|---|
+| Voice intake on Tulio's phone, `id49/factory-sandbox` | Pass. id49/factory-sandbox#11 landed with `<!-- sp-intake v1 -->`, Context, Goal, Expected behavior, Acceptance criteria and four Decisions (Bun, SQLite, one script, seed and list). Empty sections were omitted; no invented reasons; no "your human partner". |
+| `ai-ready` | Withheld, correctly: the sandbox's `.superpowers.json` had no `"factory": true`. After opting it in (id49/factory-sandbox#12), Tulio approved adding `ai-ready` by hand. |
+| Foreman dispatch | Pass. Claimed and dispatched to id49-auto in one pass; the foreman cloned and registered the repo itself. |
+| Plan honors `## Decisions` | Pass. Plan states "It follows all four of the issue's Decisions"; no decision re-asked; open details (database path, idempotent seed, test file) went under **Assumptions**. |
+| Stop | Pass. `gates: async` (profile `app`): plan posted, `awaiting-plan-approval`, run stopped at the gate. |
+
+Not exercised end to end: an objection to a decision (covered by the bad-decision evals above).
