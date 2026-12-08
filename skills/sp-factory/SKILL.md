@@ -205,14 +205,18 @@ For each item, in queue order:
   `requires`, with a free slot, and with fewer than `limits.maxPerRepo`
   live runs for this repo across the fleet. Runs for a repo are counted by
   the title prefix `factory: <owner>/<repo>#`.
-- **Choice:** the least recently dispatched candidate: the oldest Last
-  dispatch, a worker with none first, a worker with "unknown" last, then
-  `factory.json` order. Pick a reserve worker only when no other worker
-  is a candidate. A worker with `"reserve": true` in `factory.json` is a
-  reserve worker; among reserve workers the same rotation applies. Every dispatch of this run (with
-  `--dry-run`, every would-dispatch) becomes its worker's Last dispatch
-  and takes one of its free slots, so two items of one run go to
-  different workers when both have a free slot.
+- **Choice:** the least recently dispatched candidate: a worker with no
+  Last dispatch first, then the oldest Last dispatch, then `factory.json`
+  order. A worker whose Last dispatch is "unknown" ranks after every
+  worker whose Last dispatch predates this run, and before any worker
+  that already got a dispatch in this run.
+- **Reserve:** a worker with `"reserve": true` in `factory.json`.
+  Pick a reserve worker only when no other worker is a candidate.
+  Among reserve workers the same rotation applies.
+- **This run:** every dispatch of this run (with `--dry-run`, every
+  would-dispatch) becomes its worker's Last dispatch and takes one of its
+  free slots, so two items of one run go to different workers when both
+  are candidates.
 - **None, or the fleet is at `limits.maxParallel`:** the item is
   "waiting". Leave it untouched and report why (no worker with the tags,
   no free slot, repo at `maxPerRepo`, fleet full).

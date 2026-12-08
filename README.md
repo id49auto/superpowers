@@ -370,7 +370,7 @@ Hard rules:
 - The factory never merges, never force-pushes and never resolves others' review threads.
 - `needs-human` and stop on product ambiguity, two failed attempts, secrets, and migrations under `gates: auto`.
 
-Placement rotates: each dispatch goes to the free worker that received one least recently. A worker with `"reserve": true` in `factory.json` (for example the foreman host) gets work only when no other worker has a free slot.
+Placement rotates: each dispatch goes to the free worker that received one least recently. A worker with `"reserve": true` in `factory.json` (for example the foreman host) gets work only when no other worker is eligible, that is, has a free slot, the tags the repo requires, and room under `limits.maxPerRepo`.
 
 Labels: `ai-ready` (your human partner approves the scope), `ai-in-progress` (the factory owns it), `awaiting-plan-approval`, `plan-approved`, `needs-human`, and `ai-worker:<label>`, created on demand. With `gates: async` the worker posts the plan as an issue comment and waits for your human partner to add `plan-approved` (removing `awaiting-plan-approval` at the same time is fine). With `gates: auto` there is no plan gate. Decompositions into child issues always wait for a human.
 
