@@ -240,7 +240,9 @@ For each item, in queue order:
   - Hold the item when both clearly ask for the same change, even in
     different apps or places of the repo: for example, titles that differ
     only in the app name. Different requests on the same screen or feature
-    are not an overlap. When unsure, do not hold.
+    are not an overlap. When unsure, do not hold. That rule is only for
+    issues that were read: if a read fails, the item is "waiting: overlap
+    check incomplete".
   - Release: a comment on the item whose first line is exactly
     `factory: independent of #<x>` turns the hold against #<x> off, and
     only against #<x>: `#12` is not `#123`. Any author counts: the `gh`
