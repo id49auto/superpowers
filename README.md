@@ -383,7 +383,7 @@ Scheduling is not set up for you. Create two tasks on the foreman host (the `for
 | `sp-factory id49/factory` | every 30 minutes |
 | `sp-worker-check` (full) | every 6 hours |
 
-Name the foreman task `factory: foreman`. To also run it when an issue changes, add a webhook task titled `factory: foreman (webhook)` with the same prompt, and point a GitHub org webhook for "Issues" and "Issue comments" at it. Filter out events whose sender is the factory's own account, or its labels and comments wake it in a loop. A foreman run that finds another one live stops before it writes anything.
+Name the foreman task `factory: foreman`. To also run it when an issue changes, add a webhook task titled `factory: foreman (webhook)` with the same prompt, and point a GitHub org webhook for "Issues" and "Issue comments" at it. Filter out events whose sender is the factory's own account, or its labels and comments wake it in a loop. A foreman run that finds another one live stops before it writes anything. For a manual pass, use the task's run-now: in any other thread the foreman only does `--dry-run`.
 
 ### Issue intake
 
