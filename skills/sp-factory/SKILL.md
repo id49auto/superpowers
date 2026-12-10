@@ -103,7 +103,9 @@ Then check, in this order:
      "another foreman run is live" with its thread, however old it is.
      When its last update is more than 2 hours old, add "possibly stuck:
      stop it by hand".
-   - With `--dry-run`, report what either check found and go on.
+   - The lookup fails, or a page of it cannot be read: stop, write
+     nothing, and report "single-run check incomplete".
+   - With `--dry-run`, report what these checks found and go on.
 
 ### 3. Fleet preflight
 

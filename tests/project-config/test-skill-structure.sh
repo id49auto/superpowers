@@ -448,7 +448,7 @@ for t in "Last dispatch" "\"reserve\": true" "least recently dispatched" "reserv
 forbid_text "skills/sp-factory/SKILL.md" "**Choice:** the most free slots, then \`factory.json\` order."
 # one foreman run at a time
 for t in "5. One foreman at a time." "another foreman run is live" "\`factory: foreman (webhook)\`" \
-         "a real run needs a foreman thread" "possibly stuck" "| 2. Single run |" "\`currentThreadId\`: it must be in the list"; do
+         "a real run needs a foreman thread" "possibly stuck" "single-run check incomplete" "| 2. Single run |" "\`currentThreadId\`: it must be in the list"; do
     require_text "skills/sp-factory/SKILL.md" "$t"; done
 forbid_text "skills/sp-factory/SKILL.md" "There is no lock."
 
