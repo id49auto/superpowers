@@ -446,6 +446,11 @@ for t in "Last dispatch" "\"reserve\": true" "least recently dispatched" "reserv
          "reserve: yes"; do
     require_text "skills/sp-factory/SKILL.md" "$t"; done
 forbid_text "skills/sp-factory/SKILL.md" "**Choice:** the most free slots, then \`factory.json\` order."
+# one foreman run at a time
+for t in "5. One foreman at a time." "another foreman run is live" "\`factory: foreman (webhook)\`" \
+         "a real run needs a foreman thread" "possibly stuck" "single-run check incomplete" "| 2. Single run |" "\`currentThreadId\`: it must be in the list"; do
+    require_text "skills/sp-factory/SKILL.md" "$t"; done
+forbid_text "skills/sp-factory/SKILL.md" "There is no lock."
 
 # --- sp-worker-check ---
 F="skills/sp-worker-check/SKILL.md"
@@ -509,6 +514,7 @@ for t in "### Issue intake" "sp-intake" "<!-- sp-intake v1 -->" "https://api.git
 require_text "README.md" "and on the policy repo"
 require_order "README.md" "### AI software factory" "### Issue intake"
 require_text "README.md" "\"reserve\": true"
+require_text "README.md" "factory: foreman (webhook)"
 
 if [[ "$FAILURES" -gt 0 ]]; then
     echo "STATUS: FAILED ($FAILURES failure(s))"
