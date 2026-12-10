@@ -372,7 +372,7 @@ Hard rules:
 
 Placement rotates: each dispatch goes to the free worker that received one least recently. A worker with `"reserve": true` in `factory.json` (for example the foreman host) gets work only when no other worker is eligible, that is, has a free slot, the tags the repo requires, and room under `limits.maxPerRepo`.
 
-Two issues of one repo that clearly ask for the same change, for example the same fix in two apps, never run side by side. The newer one waits ("overlaps #<x>") until the other is closed or no longer `ai-in-progress`, then starts from a default branch that has its change. To run it anyway, comment `factory: independent of #<x>` on it.
+Two issues of one repo that clearly ask for the same change, for example the same fix in two apps, never run side by side. The newer one waits ("overlaps #<x>") until the other is closed or no longer `ai-in-progress`; when the other's PR was merged, it then starts from a default branch that has that change. To run it anyway, comment `factory: independent of #<x>` on it, alone on the first line.
 
 Labels: `ai-ready` (your human partner approves the scope), `ai-in-progress` (the factory owns it), `awaiting-plan-approval`, `plan-approved`, `needs-human`, and `ai-worker:<label>`, created on demand. With `gates: async` the worker posts the plan as an issue comment and waits for your human partner to add `plan-approved` (removing `awaiting-plan-approval` at the same time is fine). With `gates: auto` there is no plan gate. Decompositions into child issues always wait for a human.
 

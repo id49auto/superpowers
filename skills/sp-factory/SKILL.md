@@ -203,13 +203,18 @@ Three queues, in priority order:
 
    Exactly 1000 results means the search cap was hit. Say so in the report.
 
-   For the overlap hold of Step 5, also read every open issue the factory
-   is working on, with or without `needs-human`:
+   For the overlap hold of Step 5, also read, for each repo with a
+   backlog item, every open issue the factory is working on there,
+   with or without `needs-human`. Read every page; drop entries that
+   carry a `pull_request` key:
 
    ```bash
-   gh search issues --owner <owner> --label ai-in-progress --state open \
-     --limit 1000 --json repository,number,title
+   gh api --paginate \
+     "repos/<owner>/<repo>/issues?labels=ai-in-progress&state=open&per_page=100"
    ```
+
+   If this lookup fails for a repo, its backlog items are "waiting:
+   overlap check incomplete".
 
 Read `.superpowers.json` once per repo per run, for every repo with an item
 in any queue:
@@ -236,13 +241,17 @@ For each item, in queue order:
     different apps or places of the repo: for example, titles that differ
     only in the app name. Different requests on the same screen or feature
     are not an overlap. When unsure, do not hold.
-  - Release: a comment on the item whose body starts with
-    `factory: independent of #<x>` turns the hold against #<x> off. Any
-    author counts: the `gh` account is shared with your human partner.
+  - Release: a comment on the item whose first line is exactly
+    `factory: independent of #<x>` turns the hold against #<x> off, and
+    only against #<x>: `#12` is not `#123`. Any author counts: the `gh`
+    account is shared with your human partner.
   - A held item is "waiting: overlaps #<x>". Leave it untouched: no
-    label, no comment. Once #<x> is closed or no longer carries
-    `ai-in-progress`, a later run places the item, and its worker starts
-    from a default branch that has #<x>'s change.
+    label, no comment. The hold ends once #<x> is closed or no longer
+    carries `ai-in-progress`; a later run then places the item. Only when
+    #<x>'s PR was merged does the item's worker start from a default
+    branch that has #<x>'s change. A hand-back puts #<x> back in the
+    backlog, and the comparison with earlier backlog items holds the item
+    again, since #<x> is older.
 - **Candidates:** the workers of Step 3 (never one in `placement.never`)
   whose `tags` include every tag in the repo's
   `requires`, with a free slot, and with fewer than `limits.maxPerRepo`
