@@ -383,6 +383,8 @@ Scheduling is not set up for you. Create two tasks on the foreman host (the `for
 | `sp-factory id49/factory` | every 30 minutes |
 | `sp-worker-check` (full) | every 6 hours |
 
+Name the foreman task `factory: foreman`. To also run it when an issue changes, add a webhook task titled `factory: foreman (webhook)` with the same prompt, and point a GitHub org webhook for "Issues" and "Issue comments" at it. Filter out events whose sender is the factory's own account, or its labels and comments wake it in a loop. A foreman run that finds another one live stops before it writes anything.
+
 ### Issue intake
 
 `sp-intake` turns a brain dump, spoken or typed, into one well-specified GitHub issue the factory can run without asking again. It works in the Claude app's voice mode and in Claude Code. It listens, asks a few short questions about the *what* and *why* (never the *how*), reads back the title, repo and labels, then creates the issue. It sets `ai-ready` only when nothing is left open and the repo is opted in.

@@ -90,6 +90,16 @@ Then check, in this order:
    this is not `--dry-run`: stop.
 4. `version` is not `1`, `placement.whenNoWorker` is not `"wait"`, or the
    policy has no `limits` or no `models.spec`: stop and report why.
+5. Another foreman run is live on this environment: stop, write
+   nothing, and report "another foreman run is live" with its thread.
+   A foreman run is a thread titled `factory: foreman`, or starting with
+   `factory: foreman ` (for example `factory: foreman (webhook)`), other
+   than this run's own thread, in status `preparing`, `queued`,
+   `starting` or `running`. One whose last update is more than 2 hours
+   old is stale: it does not count, and the report names it. If this
+   run's own thread is unknown, skip this check and report
+   "single-run check skipped". With `--dry-run`, report the result and
+   go on.
 
 ### 3. Fleet preflight
 
@@ -369,8 +379,11 @@ Freshness and this dedupe compare only `status` comments. The `fleet`
 comments (`<!-- sp-factory:fleet -->`) that sp-worker-check posts on the
 same issue are ignored here.
 
-**Overlapping runs:** the schedule interval must exceed a run's duration.
-The re-read before the claim prevents double claims. There is no lock.
+**Overlapping runs:** a cron task and a webhook task can start the
+foreman while another run is live. Check 5 of Step 2 stops the second
+run before it writes anything. Two runs that start together can both
+stop; the next trigger picks the work up. The re-read before the claim
+still guards against a double claim.
 
 ## Adapter: T3
 
@@ -381,6 +394,7 @@ of a paged list (`cursor`).
 | Step | Tool and arguments |
 |---|---|
 | 1. Who am I | `t3_environment_read()` → `environmentId`. |
+| 2. Single run | `t3_thread_list(environmentId: this environment, allProjects: true, titleContains: "factory: foreman", statuses: [preparing, queued, starting, running])`. This run's own thread is the response's `currentThreadId`; drop it. Keep exact titles as Step 2 says, and compare `updatedAt` with now. |
 | 3. Preflight | As [Preflight](../sp-worker-check/SKILL.md#preflight) says: `t3_environment_links` (linked and answering), `orchestrator_capabilities(environmentId)` (providers without `constraints`, models in the catalog). |
 | 3. Live runs | `t3_thread_list(environmentId, allProjects: true, titleContains: "factory: ", statuses: [preparing, queued, starting, running])`. Keep the titles that start with `factory: ` and read `<owner>/<repo>#<n>` from them. |
 | 3. Last dispatch | `t3_thread_list(environmentId, allProjects: true, includeSubagents: true, titleContains: "factory: ")`, all statuses, settled or not (`includeSubagents` also lists runs started by the `delegate_task` fallback). Keep titles of the form `factory: <owner>/<repo>#<n>` and take the newest `createdAt`. The list is newest-updated first: once a match is found, stop paging at the first thread whose `updatedAt` is older than the newest `createdAt` found; with no match yet, page with `cursor` to the end. |
