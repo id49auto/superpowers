@@ -203,6 +203,14 @@ Three queues, in priority order:
 
    Exactly 1000 results means the search cap was hit. Say so in the report.
 
+   For the overlap hold of Step 5, also read every open issue the factory
+   is working on, with or without `needs-human`:
+
+   ```bash
+   gh search issues --owner <owner> --label ai-in-progress --state open \
+     --limit 1000 --json repository,number,title
+   ```
+
 Read `.superpowers.json` once per repo per run, for every repo with an item
 in any queue:
 `gh api repos/<owner>/<repo>/contents/.superpowers.json --jq .content | base64 -d`.
@@ -216,6 +224,25 @@ resume and the revision queue is a resume: resume wins over revision.
 
 For each item, in queue order:
 
+- **Overlap hold (backlog only):** two issues that clearly ask for the
+  same change must not run side by side. Each would start from a default
+  branch without the other's work, and both PRs would make the change.
+  - Compare the item with the open `ai-in-progress` issues of the same
+    repo (Step 4) and with the backlog items of the same repo that come
+    before it in this run, whatever happened to them. Read titles and
+    bodies:
+    `gh issue view <n> --repo <owner>/<repo> --json title,body,comments`.
+  - Hold the item when both clearly ask for the same change, even in
+    different apps or places of the repo: for example, titles that differ
+    only in the app name. Different requests on the same screen or feature
+    are not an overlap. When unsure, do not hold.
+  - Release: a comment on the item whose body starts with
+    `factory: independent of #<x>` turns the hold against #<x> off. Any
+    author counts: the `gh` account is shared with your human partner.
+  - A held item is "waiting: overlaps #<x>". Leave it untouched: no
+    label, no comment. Once #<x> is closed or no longer carries
+    `ai-in-progress`, a later run places the item, and its worker starts
+    from a default branch that has #<x>'s change.
 - **Candidates:** the workers of Step 3 (never one in `placement.never`)
   whose `tags` include every tag in the repo's
   `requires`, with a free slot, and with fewer than `limits.maxPerRepo`
@@ -235,7 +262,7 @@ For each item, in queue order:
   are candidates.
 - **None, or the fleet is at `limits.maxParallel`:** the item is
   "waiting". Leave it untouched and report why (no worker with the tags,
-  no free slot, repo at `maxPerRepo`, fleet full).
+  no free slot, repo at `maxPerRepo`, fleet full, overlaps #<x>).
 
 ### 6. Project on the worker
 
