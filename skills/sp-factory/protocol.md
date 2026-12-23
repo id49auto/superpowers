@@ -46,6 +46,7 @@ Every comment the factory writes starts with a marker, so the factory can tell i
 | `<!-- sp-factory:child parent=<parent-issue-url> -->` | Not a comment: the first line of a child issue's body. |
 | `<!-- sp-factory:pr-ready pr=<url> head=<sha> -->` | "PR ready for review." |
 | `<!-- sp-factory:needs-human -->` | The reason, the question or the Open list, and how to hand back. |
+| `<!-- sp-factory:nudge thread=<thread-id> -->` | Posted by the foreman: "The run on `<label>` stopped without a final line; asked it to continue." |
 | `<!-- sp-factory:status -->` | On the "Factory status" issue: one attention report. |
 | `<!-- sp-factory:fleet -->` | On the "Factory status" issue: one sp-worker-check report of failed checks. |
 

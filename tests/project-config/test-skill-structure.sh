@@ -458,6 +458,18 @@ for t in "**Overlap hold (backlog only):**" "clearly ask for the same change" "W
     require_text "skills/sp-factory/SKILL.md" "$t"; done
 require_order "skills/sp-factory/SKILL.md" "**Overlap hold (backlog only):**" "- **Candidates:**"
 require_text "README.md" "factory: independent of #<x>"
+# stale runs: the worker registers a wake, the foreman nudges once
+require_text "skills/requesting-code-review/cross-provider-review.md" "t3_background_wait(taskIds"
+require_text "skills/requesting-code-review/cross-provider-review.md" "**The round must wake you.**"
+require_text "skills/sp-issue/SKILL.md" "with a wake registered for"
+require_text "skills/sp-issue/SKILL.md" "t3_background_wait(taskIds)"
+require_text "skills/sp-issue/unattended.md" "Never end a turn to wait without a registered wake."
+require_text "skills/sp-factory/protocol.md" "<!-- sp-factory:nudge thread=<thread-id> -->"
+for t in "**Recover a stale claim.**" "**Still busy:**" "**First stop:**" "**Second stop:**" "factory nudge: <issue-url>" \
+         "needs-human after a nudge" "would nudge" "| 10. Nudge |" "t3_thread_send(environmentId, threadId, message"; do
+    require_text "skills/sp-factory/SKILL.md" "$t"; done
+require_order "skills/sp-factory/SKILL.md" "**First stop:**" "**Second stop:**"
+require_text "README.md" "records a \`nudge\` comment"
 
 # --- sp-worker-check ---
 F="skills/sp-worker-check/SKILL.md"

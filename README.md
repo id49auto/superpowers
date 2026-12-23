@@ -374,6 +374,8 @@ Placement rotates: each dispatch goes to the free worker that received one least
 
 Two issues of one repo that clearly ask for the same change, for example the same fix in two apps, never run side by side. The newer one waits ("overlaps #<x>") until the other is closed or no longer `ai-in-progress`; when the other's PR was merged, it then starts from a default branch that has that change. To run it anyway, comment `factory: independent of #<x>` on it, alone on the first line.
 
+A worker turn never ends on "waiting for …" without registering what wakes it (on T3, `t3_background_wait` for a background command such as the cross-review). If a run still stops without a final line, the next foreman pass that sees its stale claim asks the same thread to continue, once, and records a `nudge` comment on the issue. A second stop sets `needs-human`.
+
 Labels: `ai-ready` (your human partner approves the scope), `ai-in-progress` (the factory owns it), `awaiting-plan-approval`, `plan-approved`, `needs-human`, and `ai-worker:<label>`, created on demand. With `gates: async` the worker posts the plan as an issue comment and waits for your human partner to add `plan-approved` (removing `awaiting-plan-approval` at the same time is fine). With `gates: auto` there is no plan gate. Decompositions into child issues always wait for a human.
 
 Onboard a repo: run `/sp-factory-onboard` in it. It checks the repo against the policy's `exclude` globs, offers the labels, writes the factory keys, and opens the PR. Merge it, and the next foreman pass sees the repo.

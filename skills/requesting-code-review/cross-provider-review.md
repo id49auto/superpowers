@@ -19,6 +19,14 @@ You know which harness you are running in. The reviewer is the other one:
 Allow up to 15 minutes; use your harness's background execution and
 timeout, not the `timeout` command (absent on macOS).
 
+**The round must wake you.** A turn that ends while the review runs in
+the background ends the session unless the harness is told to wait. On
+T3, call `t3_background_wait(taskIds: ["<task-id>"])` with the background
+command's id right after starting it, before the turn ends; T3 then wakes
+this thread when the command exits. Never end a turn on "waiting for the
+review" without that call: nothing else wakes the thread, and the run
+stops there with no PR.
+
 **Codex reviewer** (from the repo root):
 
 ```bash

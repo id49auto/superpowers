@@ -6,6 +6,10 @@ the start of every run.
 **In a factory run nobody reads the chat. Never end a turn with a question.
 A question goes to the issue as a `needs-human` comment.**
 
+**Never end a turn to wait without a registered wake.** Nobody will say
+"continue". A turn ends with a final line, or after registering what
+wakes this thread ([SKILL.md, Final line](SKILL.md#final-line)).
+
 Every gate in the chain below still exists. In a factory run, this file
 answers it instead of your human partner.
 
