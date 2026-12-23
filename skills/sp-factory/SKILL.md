@@ -404,8 +404,10 @@ each stale claim, in order:
 
 1. **Find the run:** on the worker named by the issue's
    `ai-worker:<label>`, the newest thread titled exactly
-   `factory: <owner>/<repo>#<n>`, settled or not. None: report the stale
-   claim only.
+   `factory: <owner>/<repo>#<n>`, settled or not. It must have been
+   created after the latest `claim` comment: an older thread belongs to an
+   earlier claim, with its own worktree and policy. None: report the
+   stale claim only.
 2. **Still busy:** its status is `waiting` (a background task or a pending
    request), or its last update is less than 30 minutes old. Leave it and
    report "stale claim, recent run".
@@ -413,16 +415,30 @@ each stale claim, in order:
    [protocol.md](protocol.md#final-lines). Report the stale claim only:
    the run ended, and what is missing (a PR closed without merging, a
    deleted branch) is for your human partner.
-4. **First stop:** no `nudge` comment came after the latest `claim`
-   comment. Send this message to that thread, then post the `nudge`
-   comment on the issue, with the thread's id in the marker. Report
-   "nudged".
+4. **Re-read the issue** right before acting
+   (`gh issue view <n> --repo <owner>/<repo> --json state,labels`, and
+   its comments). It must be open, carry `ai-in-progress`, not carry
+   `needs-human`, and its latest `claim` comment must be the one Step 4
+   read. Otherwise skip it and report "changed since the search".
+5. **Nudge used?** A nudge was used for this claim when a `nudge`
+   comment came after the latest `claim` comment, or the thread holds a
+   message starting with `factory nudge: <issue-url>` (a send whose
+   comment failed still counts).
+6. **First stop:** no nudge used. A nudge starts a run, so it needs room
+   like a dispatch: a free slot on that worker, fewer than
+   `limits.maxPerRepo` live runs for the repo, and fleet live runs under
+   `limits.maxParallel`, counting this run's dispatches and nudges. No
+   room: report "stale claim, nudge waits for a slot", and a later run
+   tries again. Otherwise send this message to that thread, then post the
+   `nudge` comment on the issue, with the thread's id in the marker. The
+   nudged run counts as a live run on its worker and for its repo from
+   then on. Report "nudged".
 
    ```
    factory nudge: <issue-url> — your last turn ended without a final line from protocol.md, and nothing woke this thread. Continue this sp-issue run from the worktree's current state and end with a final line.
    ```
-5. **Second stop:** a `nudge` comment already came after the latest
-   `claim` comment. Stop for a human: post a `needs-human` comment with
+7. **Second stop:** a nudge was used and the run stopped again. Stop
+   for a human: post a `needs-human` comment with
    "The run on `<label>` stopped twice without finishing: <thread>. Its
    worktree may hold commits that were never pushed." and the hand-back
    sentence ([protocol.md](protocol.md#hand-back)), then add
@@ -486,8 +502,9 @@ of a paged list (`cursor`).
 | 6. Project | `t3_project_list(environmentId)` → keep `repositoryIdentity.canonicalKey == "github.com/<owner>/<repo>"`, then the one whose `workspaceRoot` is `<root>/<repo>`. None: `t3_project_clone(environmentId, repository: "<owner>/<repo>", destinationPath: "<root>/<repo>")`, then `t3_project_create(environmentId, title: "<repo>", workspaceRoot: "<root>/<repo>")`. |
 | 8. Dispatch | `t3_thread_launch` (below). |
 | 8. Settle earlier threads | `t3_thread_list(environmentId, allProjects: true, titleContains: "factory: <owner>/<repo>#<n>", settled: false)`. Keep exact title matches only (`#38` must not match `#384`), drop threads whose status is preparing, queued, starting, running or waiting, and drop the new `threadId`. Then `t3_thread_organize(environmentId, threadId, action: "settle")` for each. |
-| 10. Stale run | `t3_thread_list(environmentId, allProjects: true, includeSubagents: true, titleContains: "factory: <owner>/<repo>#<n>")`, all statuses, settled or not. Keep exact title matches only and take the newest `createdAt`. Its `status` and `updatedAt` decide **Still busy**. |
+| 10. Stale run | `t3_thread_list(environmentId, allProjects: true, includeSubagents: true, titleContains: "factory: <owner>/<repo>#<n>")`, all statuses, settled or not. Keep exact title matches only and take the newest `createdAt`, which must be later than the latest `claim` comment's `created_at`. Its `status` and `updatedAt` decide **Still busy**. |
 | 10. Last message | `t3_thread_read(environmentId, threadId, limit: 1)`: the newest message. |
+| 10. Nudge used | `t3_thread_read(environmentId, threadId)`, every page (`beforePosition: earlierPosition`): a user message starting with `factory nudge: <issue-url>`. |
 | 10. Nudge | `t3_thread_send(environmentId, threadId, message, mode: "auto")`. |
 
 **Dispatch:** `t3_thread_launch` with:

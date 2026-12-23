@@ -469,6 +469,10 @@ for t in "**Recover a stale claim.**" "**Still busy:**" "**First stop:**" "**Sec
          "needs-human after a nudge" "would nudge" "| 10. Nudge |" "t3_thread_send(environmentId, threadId, message"; do
     require_text "skills/sp-factory/SKILL.md" "$t"; done
 require_order "skills/sp-factory/SKILL.md" "**First stop:**" "**Second stop:**"
+for t in "created after the latest \`claim\` comment" "**Re-read the issue** right before acting" "**Nudge used?**" \
+         "nudge waits for a slot" "nudged run counts as a live run on its worker" "| 10. Nudge used |"; do
+    require_text "skills/sp-factory/SKILL.md" "$t"; done
+require_order "skills/sp-factory/SKILL.md" "**Re-read the issue** right before acting" "**First stop:**"
 require_text "README.md" "records a \`nudge\` comment"
 
 # --- sp-worker-check ---
