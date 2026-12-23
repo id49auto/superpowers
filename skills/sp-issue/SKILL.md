@@ -236,6 +236,14 @@ End with exactly one final line from protocol.md
 ([Final lines](../sp-factory/protocol.md#final-lines)). A turn that ends to
 wait for a PR wake ends with the `PR` line, with the checks as they stand.
 
+Every other turn ends with a final line, or with a wake registered for
+this thread: a background command or Monitor (T3:
+`t3_background_wait(taskIds)`), a PR watch (`watch_pull_request`), or a
+timer (`schedule_task` bound to this thread). A turn that ends on
+"waiting for …" with none of these is never woken: the run stops with
+`ai-in-progress` and no PR. Before ending such a turn, push the branch,
+so the commits are not left only on this worker.
+
 When the final line is `Plan posted`, `Decomposition posted` or
 `Children created`, settle this thread first
 ([protocol.md, Threads](../sp-factory/protocol.md#threads)). On T3:

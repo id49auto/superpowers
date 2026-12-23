@@ -123,8 +123,10 @@ For each `workers[]` entry whose `env` is not in `placement.never`:
   sp-worker-check)".
 - List live factory runs on the worker: runs titled
   `factory: <owner>/<repo>#<n>` in status `preparing`, `queued`,
-  `starting` or `running`. A run that ended its turn to wait for a PR wake
-  is not live and holds no slot. Do this on every worker whose thread list
+  `starting` or `running`, and runs in status `waiting` with a pending
+  background task (a command such as the cross-review is still running
+  there). A run that ended its turn to wait for a PR wake is not live and
+  holds no slot. Do this on every worker whose thread list
   can be read, even one that failed preflight or has capacity 0: its live
   runs count toward `limits.maxPerRepo` and the fleet cap. A worker whose
   thread list cannot be read has unknown live runs. Report it.
@@ -360,7 +362,9 @@ With `--dry-run`, report what would be settled.
 
 The foreman does not track workers after the launch. A worker's outcome is
 on GitHub (labels and marked comments) and in its thread's final line. The
-next run's report covers it.
+next run's report covers it. The one exception is a run that stopped
+without a final line: the next run nudges it once
+([Recover a stale claim](#10-report)).
 
 ### 10. Report
 
@@ -394,6 +398,63 @@ If the thread list of the worker named by the issue's `ai-worker:<label>`
 could not be read (Step 3), its run could be live there unseen: report
 the issue as "unknown (<label> unreadable)", never as a stale claim.
 
+**Recover a stale claim.** A stale claim is usually a worker turn that
+ended without a final line, for example on "waiting for the review" with
+no wake registered. Nothing wakes that thread again, and `ai-in-progress`
+keeps the issue out of the backlog, so it would sit there for good. For
+each stale claim, in order:
+
+1. **Find the run:** on the worker named by the issue's
+   `ai-worker:<label>`, the newest thread titled exactly
+   `factory: <owner>/<repo>#<n>`, settled or not. It must have been
+   created after the latest `claim` comment: an older thread belongs to an
+   earlier claim, with its own worktree and policy. None: report the
+   stale claim only.
+2. **Still busy:** its status is `waiting` (a background task or a pending
+   request), or its last update is less than 30 minutes old. Leave it and
+   report "stale claim, recent run".
+3. **Finished:** its last message is a final line from
+   [protocol.md](protocol.md#final-lines), or a work branch has a PR
+   closed without merging
+   (`gh pr list --repo <owner>/<repo> --head <branch> --state closed --json mergedAt`).
+   Report the stale claim only: the run ended, or a human closed its PR,
+   and what is missing is for your human partner.
+4. **Re-read the issue** right before acting
+   (`gh issue view <n> --repo <owner>/<repo> --json state,labels`, and
+   its comments). It must be open, carry `ai-in-progress`, not carry
+   `needs-human`, and its latest `claim` comment must be the one Step 4
+   read. Read the thread again too: its status must not be live or
+   `waiting`, and its newest message must be the one step 3 read.
+   Otherwise skip it and report "changed since the search".
+5. **Nudge used?** A nudge was used for this claim when a `nudge`
+   comment came after the latest `claim` comment, or the thread holds a
+   message starting with `factory nudge: <issue-url>` (a send whose
+   comment failed still counts).
+6. **First stop:** no nudge used. A nudge starts a run, so it needs room
+   like a dispatch: a free slot on that worker, fewer than
+   `limits.maxPerRepo` live runs for the repo, and fleet live runs under
+   `limits.maxParallel`, counting this run's dispatches and nudges. No
+   room: report "stale claim, nudge waits for a slot", and a later run
+   tries again. Otherwise send this message to that thread, then post the
+   `nudge` comment on the issue, with the thread's id in the marker. The
+   nudged run counts as a live run on its worker and for its repo from
+   then on. Report "nudged".
+
+   ```
+   factory nudge: <issue-url> — your last turn ended without a final line from protocol.md, and nothing woke this thread. Continue this sp-issue run from the worktree's current state and end with a final line.
+   ```
+7. **Second stop:** a nudge was used and the run stopped again. Stop
+   for a human: post a `needs-human` comment with
+   "The run on `<label>` stopped twice without finishing: <thread>. Its
+   worktree may hold commits that were never pushed." and the hand-back
+   sentence ([protocol.md](protocol.md#hand-back)), then add
+   `needs-human`. Report "needs-human after a nudge".
+
+The nudge goes to the same thread on purpose: its worktree and session
+hold what the branch may not, such as unpushed commits and review output.
+A failed send or comment goes in the report and changes nothing else.
+With `--dry-run`, report "would nudge" or "would set needs-human".
+
 **Stuck watches:** from the same issues, those with an open PR from
 `factory/<n>-*`, no `pr-ready` comment, and no live run, whose last factory
 activity is more than 2 hours old. Last activity is the latest of the PR's
@@ -410,7 +471,8 @@ there is something to act on:
 - a new `needs-human`: an open issue with `needs-human` whose latest
   `needs-human` comment is newer than the latest `status` comment
   (`gh search issues --owner <owner> --label needs-human --state open --limit 1000 --json repository,number,url`);
-- a stale claim;
+- a stale claim, with what was done (nudged, needs-human, or report
+  only);
 - a stuck watch;
 - a repo flagged for onboarding: an `ai-ready` issue in a repo that is not
   opted in or has no known profile;
@@ -440,12 +502,16 @@ of a paged list (`cursor`).
 | 1. Who am I | `t3_environment_read()` → `environmentId`. |
 | 2. Single run | `t3_thread_list(environmentId: this environment, allProjects: true, titleContains: "factory: foreman", statuses: [preparing, queued, starting, running])`. Keep exact titles as Step 2 says. This run's own thread is the response's `currentThreadId`: it must be in the list; drop it, and use each remaining `updatedAt` for the age. |
 | 3. Preflight | As [Preflight](../sp-worker-check/SKILL.md#preflight) says: `t3_environment_links` (linked and answering), `orchestrator_capabilities(environmentId)` (providers without `constraints`, models in the catalog). |
-| 3. Live runs | `t3_thread_list(environmentId, allProjects: true, titleContains: "factory: ", statuses: [preparing, queued, starting, running])`. Keep the titles that start with `factory: ` and read `<owner>/<repo>#<n>` from them. |
+| 3. Live runs | `t3_thread_list(environmentId, allProjects: true, titleContains: "factory: ", statuses: [preparing, queued, starting, running, waiting])`; a `waiting` thread counts only when its `pendingBackgroundTasks` is not empty. Keep the titles that start with `factory: ` and read `<owner>/<repo>#<n>` from them. |
 | 3. Last dispatch | `t3_thread_list(environmentId, allProjects: true, includeSubagents: true, titleContains: "factory: ")`, all statuses, settled or not (`includeSubagents` also lists runs started by the `delegate_task` fallback). Keep titles of the form `factory: <owner>/<repo>#<n>` and take the newest `createdAt`. The list is newest-updated first: once a match is found, stop paging at the first thread whose `updatedAt` is older than the newest `createdAt` found; with no match yet, page with `cursor` to the end. |
 | 3. Factory root | `t3_project_list(environmentId)` → the project with `repositoryIdentity.canonicalKey == "github.com/<owner>/factory"`. `<root>` is the parent directory of its `workspaceRoot`. |
 | 6. Project | `t3_project_list(environmentId)` → keep `repositoryIdentity.canonicalKey == "github.com/<owner>/<repo>"`, then the one whose `workspaceRoot` is `<root>/<repo>`. None: `t3_project_clone(environmentId, repository: "<owner>/<repo>", destinationPath: "<root>/<repo>")`, then `t3_project_create(environmentId, title: "<repo>", workspaceRoot: "<root>/<repo>")`. |
 | 8. Dispatch | `t3_thread_launch` (below). |
 | 8. Settle earlier threads | `t3_thread_list(environmentId, allProjects: true, titleContains: "factory: <owner>/<repo>#<n>", settled: false)`. Keep exact title matches only (`#38` must not match `#384`), drop threads whose status is preparing, queued, starting, running or waiting, and drop the new `threadId`. Then `t3_thread_organize(environmentId, threadId, action: "settle")` for each. |
+| 10. Stale run | `t3_thread_list(environmentId, allProjects: true, includeSubagents: true, titleContains: "factory: <owner>/<repo>#<n>")`, all statuses, settled or not. Keep exact title matches only and take the newest `createdAt`, which must be later than the latest `claim` comment's `created_at`. Its `status` and `updatedAt` decide **Still busy**. |
+| 10. Last message | `t3_thread_read(environmentId, threadId, limit: 1)`: the newest message. |
+| 10. Nudge used | `t3_thread_read(environmentId, threadId)`, every page (`beforePosition: earlierPosition`): a user message starting with `factory nudge: <issue-url>`. |
+| 10. Nudge | `t3_thread_send(environmentId, threadId, message, mode: "auto")`. |
 
 **Dispatch:** `t3_thread_launch` with:
 
