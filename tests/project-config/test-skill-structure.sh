@@ -473,6 +473,8 @@ for t in "created after the latest \`claim\` comment" "**Re-read the issue** rig
          "nudge waits for a slot" "nudged run counts as a live run on its worker" "| 10. Nudge used |"; do
     require_text "skills/sp-factory/SKILL.md" "$t"; done
 require_order "skills/sp-factory/SKILL.md" "**Re-read the issue** right before acting" "**First stop:**"
+for t in "runs in status \`waiting\` with a pending" "\`pendingBackgroundTasks\` is not empty" "--state closed --json mergedAt" "Read the thread again too"; do
+    require_text "skills/sp-factory/SKILL.md" "$t"; done
 require_text "README.md" "records a \`nudge\` comment"
 
 # --- sp-worker-check ---
