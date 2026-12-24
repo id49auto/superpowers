@@ -32,6 +32,7 @@ answers it instead of your human partner.
 | Pre-PR checks: drift persists after one harness fix | Skip that feature and record it as not run, with the reason. |
 | Cross-review failed (CLI, login, timeout) | Open the PR with "Cross-provider review: not run — <reason>", and report it as a worker problem. |
 | pr-watch: red suite it cannot fix, push rejected | Answer every thread first, then `needs-human` with the Open list. |
+| rebase: a conflict to resolve | Resolve it: keep what merged on the default branch, fit this PR's change around it. A conflicting migration, a contradiction between the two changes, or a product decision → `git rebase --abort`, nothing pushed, `needs-human` naming the file and the merged PR. |
 
 ## When to stop for a human
 
