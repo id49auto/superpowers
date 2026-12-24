@@ -367,12 +367,14 @@ Three layers: the methodology (these skills), the org policy (`factory.json` and
 Hard rules:
 
 - Never on a machine listed in `placement.never`. Every dispatch carries an explicit worker `environmentId`. With no free worker, the issue waits.
-- The factory never merges, never force-pushes and never resolves others' review threads.
+- The factory never merges and never resolves others' review threads. It force-pushes only to rebase its own PR, with a lease (below).
 - `needs-human` and stop on product ambiguity, two failed attempts, secrets, and migrations under `gates: auto`.
 
 Placement rotates: each dispatch goes to the free worker that received one least recently. A worker with `"reserve": true` in `factory.json` (for example the foreman host) gets work only when no other worker is eligible, that is, has a free slot, the tags the repo requires, and room under `limits.maxPerRepo`.
 
 Two issues of one repo that clearly ask for the same change, for example the same fix in two apps, never run side by side. The newer one waits ("overlaps #<x>") until the other is closed or no longer `ai-in-progress`; when the other's PR was merged, it then starts from a default branch that has that change. To run it anyway, comment `factory: independent of #<x>` on it, alone on the first line.
+
+With `"rebase": true` in the profile, a factory PR that conflicts with the default branch, usually because another PR merged first, is rebased onto it. pr-watch checks for a conflict before it stops; after `pr-ready`, the foreman's rebase queue dispatches a run. The worker resolves the conflicts, keeping what merged and fitting the PR around it, runs the suite, force-pushes with `--force-with-lease`, records a `rebase` comment on the issue and the PR, and watches the PR again. A conflicting migration, two changes that contradict each other, or a red suite sets `needs-human` with nothing pushed. At most `limits.maxRebases` rebase dispatches per PR.
 
 A worker turn never ends on "waiting for …" without registering what wakes it (on T3, `t3_background_wait` for a background command such as the cross-review). If a run still stops without a final line, the next foreman pass that sees its stale claim asks the same thread to continue, once, and records a `nudge` comment on the issue. A second stop sets `needs-human`.
 

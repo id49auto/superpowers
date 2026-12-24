@@ -1,7 +1,7 @@
 ---
 name: sp-issue
 description: Use only when a factory dispatch, or your human partner, asks to run sp-issue on a GitHub issue URL — runs one issue to a PR (or to a plan gate) under the factory's run contract
-argument-hint: <issue-url> policy=<owner>/factory@<sha> stage=<new|revise|resume>
+argument-hint: <issue-url> policy=<owner>/factory@<sha> stage=<new|revise|resume|rebase>
 ---
 
 # sp-issue — Run one issue
@@ -20,7 +20,7 @@ of this session."
 |---|---|---|
 | Issue | `https://github.com/<owner>/<repo>/issues/<n>` | Required. Without it there is nothing to run: say so and stop. |
 | Policy | `policy=<owner>/factory@<sha>` | `<owner>/factory` at its default-branch HEAD. Note that SHA and use it for the whole run. |
-| Stage hint | `stage=<new\|revise\|resume>` | None. |
+| Stage hint | `stage=<new\|revise\|resume\|rebase>` | None. |
 
 The stage hint is only a hint. Stage detection reads GitHub, and
 **GitHub wins**. When the two differ, say so in the thread and run the
@@ -65,9 +65,11 @@ detected stage.
 
 - **Work branch:** `git branch -r --list 'origin/factory/<n>-*'`.
 - **Open PR:** for each work branch,
-  `gh pr list --repo <owner>/<repo> --head <branch> --state open --json url,headRefName,headRefOid`.
+  `gh pr list --repo <owner>/<repo> --head <branch> --state open --json url,headRefName,headRefOid,mergeable,createdAt`.
   `<branch>` is the name without `origin/`. Looking up by head keeps a busy
-  repo's PR list from hiding it.
+  repo's PR list from hiding it. GitHub computes `mergeable` lazily: when
+  it reads `UNKNOWN`, read it again after 10 seconds, up to 3 times. Still
+  `UNKNOWN`: treat it as not conflicting.
 - **Comments** (read in Start step 6): find the latest `plan`, `decomposition` and `children` comments by their
   markers ([protocol.md](../sp-factory/protocol.md#markers)), and the human
   feedback after them
@@ -85,6 +87,7 @@ Evaluate the rows top to bottom; the first match wins.
 
 | GitHub state | Stage |
 |---|---|
+| An open PR from `factory/<n>-*` with `mergeable: CONFLICTING`, and the resolved `rebase` is `true` | **rebase**, then **watch** |
 | An open PR from `factory/<n>-*` | **watch** (run pr-watch only) |
 | A valid approval on a `decomposition` comment and no `children` comment | **decompose** |
 | A `plan` or `decomposition` comment exists, human feedback came after the latest one, and no valid approval | **revise** (with or without `awaiting-plan-approval`; a hand-back mid-gate lands here) |
@@ -202,6 +205,64 @@ Run pr-watch only
 rounds capped by `limits.maxPrWatchRounds`. Its factory stop posts the
 `pr-ready` comment, or stops for a human.
 
+## rebase
+
+The PR conflicts with the default branch, usually because another PR
+merged first. Rebase it onto the default branch, resolve the conflicts,
+and hand it back to pr-watch. This is the only stage that force-pushes
+([protocol.md, Branches](../sp-factory/protocol.md#branches)).
+
+1. **Budget.** Count the `rebase` comments on the issue whose `pr=` is
+   this PR. At `limits.maxRebases` or more, stop for a human: "the PR
+   conflicts with `<default-branch>` again after <N> rebases".
+2. **Branch.** `git switch -c <branch> --track origin/<branch>`. Note
+   `<old-head>`, the PR's `headRefOid`; `git rev-parse HEAD` must equal
+   it. If it does not, `git fetch origin` and read the PR again.
+3. **Rebase.** `git rebase origin/<default-branch>`. Commits already on
+   the default branch drop out, and merge commits are not replayed. The
+   branch's other commits are replayed with their authors kept, including
+   any your human partner pushed; list those in the `rebase` comment.
+   At each stop, resolve every conflicted file, `git add` it, and
+   `git rebase --continue`:
+   - **Intent.** The issue, the spec and the plan on the branch say what
+     this PR wants. What merged on the default branch is reviewed and
+     final: keep it, and fit this PR's change around it. Read the merged
+     PR behind each conflicting hunk
+     (`git log origin/<default-branch> -- <file>`) before resolving it.
+   - **Lockfiles and generated files:** take the default branch's
+     version, finish the rebase, then regenerate them with the repo's own
+     tool (for example `pnpm install`) and commit the result as
+     `chore: regenerate <file> after rebase`.
+   - **Stop for a human** with `git rebase --abort`, nothing pushed, when:
+     - a migration file conflicts;
+     - keeping this PR's intent would change or undo behavior the default
+       branch's change introduced, or the two changes contradict each
+       other;
+     - a conflict needs a product decision (the same rules as
+       [unattended.md](unattended.md#when-to-stop-for-a-human)).
+
+     The `needs-human` comment names each conflicted file, the merged PR
+     it conflicts with, and the question.
+4. **Suite.** Run the full local suite on the rebased branch. If it is red
+   because the default branch changed something this PR uses, fix it in
+   one commit, `fix: adapt to <default-branch> after rebase`. Still red,
+   or red for a reason you cannot fix: stop for a human with nothing
+   pushed. The PR keeps `<old-head>`; describe the failure in the Open list.
+5. **Push.**
+   `git push --force-with-lease=<branch>:<old-head> origin HEAD:<branch>`.
+   If the lease rejects it, someone pushed to the branch during the run:
+   stop for a human with nothing pushed, with the reason
+   "the branch moved during the rebase".
+6. **Record.** Post the `rebase` comment
+   ([protocol.md](../sp-factory/protocol.md#markers)) on the issue, then
+   the same body on the PR (`gh pr comment <pr> --body-file <file>`).
+   Under **Needs attention**, list the migrations the default branch
+   gained since the old merge base when this PR adds a migration too, so
+   the reviewer checks their order.
+7. **Watch.** Go on to **watch** on the pushed head. Review threads on the
+   old commits now show as outdated; pr-watch handles them as usual. Its
+   factory stop posts a new `pr-ready` comment for the new head.
+
 ## decompose
 
 Follow [protocol.md, Decomposition](../sp-factory/protocol.md#decomposition).
@@ -214,7 +275,8 @@ when protocol.md says so.
    push). Work is never left only on a worker
    ([protocol.md](../sp-factory/protocol.md#approval-validity)). In
    pr-watch, a failed attempt on a red suite is discarded instead, as its
-   red-suite rule says.
+   red-suite rule says. In **rebase**, abort the rebase and push nothing:
+   the PR head already holds the work.
 2. Post the `needs-human` comment: the marker, the reason, the question or
    the Open list, and the hand-back sentence
    ([protocol.md](../sp-factory/protocol.md#hand-back)).
@@ -228,7 +290,8 @@ when protocol.md says so.
 - Label: `gh issue edit <n> --repo <owner>/<repo> --add-label <label>`
   (`--remove-label <label>` to remove one).
 
-Never merge, never force-push, never resolve others' threads.
+Never merge, never resolve others' threads, and never force-push outside
+the **rebase** stage's lease push.
 
 ## Final line
 

@@ -9,15 +9,16 @@ limit, and record the outcome in the PR body. Called by
 `watchPr: true` is your human partner's standing authorization. Without
 asking, you may:
 
-- push fix commits with a normal push; never force-push;
+- push fix commits with a normal push; never force-push (a factory run's
+  rebase, below, is the one exception);
 - reply to review threads;
 - comment `@coderabbitai review`;
 - run `gh run rerun <id> --failed`, once per run;
 - edit the PR body once, at the end.
 
 Never merge, close, approve, or resolve threads, never pull or rebase
-others' commits, and never tick CodeRabbit's "Run on-demand review"
-checkbox — it bills.
+others' commits (outside a factory run's rebase, below), and never tick
+CodeRabbit's "Run on-demand review" checkbox — it bills.
 
 ## Before you start
 
@@ -313,10 +314,18 @@ and describe it in the `needs-human` Open list. The push-before-
 `needs-human` rule in protocol.md is met: every commit is already on the PR
 branch.
 
+**Conflict with the base.** Before the stop, read the PR's `mergeable`
+(`gh pr view <n> --json mergeable`; `UNKNOWN` is read again as in
+sp-issue's Read the state). When it is `CONFLICTING` and the resolved
+`rebase` is `true`, run the **rebase** section of
+[sp-issue](../sp-issue/SKILL.md#rebase) instead of stopping, then go
+back to WAIT on the new head. A rebase uses no round. When `rebase` is
+`false`, list the conflict under **Open**.
+
 **Stop.**
 
-- **Clean** (checks green, everything answered): post the `pr-ready`
-  comment on the issue.
+- **Clean** (checks green, everything answered, no conflict with the
+  base): post the `pr-ready` comment on the issue.
 - **Otherwise:** once every thread is answered, post the `needs-human`
   comment with the Open list and add the `needs-human` label, as
   protocol.md says.
@@ -326,5 +335,9 @@ branch.
 then Step B2 to republish their evidence. Update `## Proof` in the same
 single PR-body edit that writes `## PR watch`. `Checked at` is the PR head
 at re-proof. Untouched features keep their earlier evidence links, which
-stay valid because those features were not touched. A failed or impossible
+stay valid because those features were not touched. After a rebase, a
+feature counts as touched when a file that had a conflict, or the
+`fix: adapt to <default-branch> after rebase` commit, reaches it. An
+untouched feature's `Checked at` SHA is no longer on the branch: add
+"before rebase onto `<base-sha>`" to it. A failed or impossible
 re-run marks that entry "stale since `<sha>`".

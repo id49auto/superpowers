@@ -77,8 +77,9 @@ Fields used:
 | `placement.whenNoWorker` | Must be `"wait"`. |
 | `placement.projectRoot` | The expected layout, for documentation only. Never used as a path: each worker's factory root is resolved in Step 3. |
 | `limits.maxParallel`, `limits.maxPerRepo` | Fleet and per-repo caps. |
+| `limits.maxRebases` | Rebase dispatches per PR (Step 4). Missing means 3. |
 | `models.spec` | The dispatched run's model, unless the repo overrides it. |
-| `profiles`, `exclude` | Backlog filters. |
+| `profiles`, `exclude` | Backlog filters. A profile's `rebase` turns the rebase queue on for its repos. |
 
 Then check, in this order:
 
@@ -167,9 +168,30 @@ An issue with a live run titled `factory: <owner>/<repo>#<n>` is never
 resumed or revised. Its run is still going, often because your human
 partner continued it in its thread.
 
-Three queues, in priority order:
+Four queues, in priority order:
 
-1. **Resume:** an open gate and `plan-approved`, with a valid
+1. **Rebase:** an issue whose open PR from `factory/<n>-*` conflicts with
+   the default branch. A finished PR that cannot merge is the work closest
+   to done, so it goes first. For each claimed issue with a work branch:
+   - `gh pr list --repo <owner>/<repo> --head <branch> --state open --json url,number,mergeable,createdAt`.
+     `mergeable` must be `CONFLICTING`. GitHub computes it lazily: an
+     `UNKNOWN` is read again once after 10 seconds, and is skipped this
+     run if still `UNKNOWN`.
+   - The resolved `rebase` is `true`: the repo's `.superpowers.json`
+     `rebase` when set, otherwise its profile's. Missing means `false`.
+   - No live run for the issue (as above), and a `pr-ready` comment after
+     the latest `claim` comment: the watch has ended. A PR still under
+     watch is not dispatched; its own watch checks for a conflict before
+     it stops ([pr-watch.md](../finishing-a-development-branch/pr-watch.md#in-a-factory-run)).
+   - **Budget:** fewer than `limits.maxRebases` `claim` comments created
+     after the PR's `createdAt`. Every rebase dispatch posts one, so a
+     run that dies silently still uses up the budget. At the budget, the
+     item is not dispatched. Stop for a human instead: post a
+     `needs-human` comment with "The PR <url> conflicts with
+     `<default-branch>` and the rebase budget (<N>) is spent." and the
+     hand-back sentence ([protocol.md](protocol.md#hand-back)), then add
+     `needs-human`. With `--dry-run`, report "would set needs-human".
+2. **Resume:** an open gate and `plan-approved`, with a valid
    approval ([protocol.md](protocol.md#approval-validity)). The foreman has
    no checkout, so it checks a plan's two SHA conditions on GitHub:
    - the work branch: `gh api "repos/<owner>/<repo>/git/matching-refs/heads/factory/<n>-"`;
@@ -181,10 +203,10 @@ Three queues, in priority order:
      cannot prove the spec and plan unchanged: it dispatches the resume
      anyway, and sp-issue's own `git diff` check decides (a mismatch there
      goes to `needs-human`).
-2. **Revision:** an open gate, no valid approval, and human
+3. **Revision:** an open gate, no valid approval, and human
    feedback after the latest `plan` or `decomposition` comment
    ([protocol.md](protocol.md#human-feedback)).
-3. **Backlog:**
+4. **Backlog:**
 
    ```bash
    gh search issues --owner <owner> --label ai-ready --state open \
@@ -226,6 +248,8 @@ reads its `models.spec`.
 
 An issue is dispatched at most once per run. An issue found in both the
 resume and the revision queue is a resume: resume wins over revision.
+An issue with an open PR has no open gate, so a rebase item is never in
+another queue.
 
 ### 5. Placement
 
@@ -309,6 +333,10 @@ Find the repo's project on the chosen worker:
   3. Post the `claim` comment:
      `gh issue comment <n> --repo <owner>/<repo> --body-file <file>`, the
      body starting with `<!-- sp-factory:claim worker=<label> policy=<sha> -->`.
+- **Rebase:** re-read the issue and the PR first. The issue must be
+  open, carry `ai-in-progress` and not `needs-human`; the PR must still
+  be open and `CONFLICTING`. Then swap `ai-worker:` if the worker
+  changed, and post a `claim` comment. It counts toward the budget.
 - **Resume or revision:** re-read it first. It must be open, still have
   an open gate, and not carry `needs-human`. Then remove
   `awaiting-plan-approval` if it carries it, swap `ai-worker:` if the
@@ -334,18 +362,19 @@ default branch comes from
 The message is exactly:
 
 ```
-/superpowers:sp-issue <issue-url> policy=<owner>/factory@<sha> stage=<new|revise|resume>
+/superpowers:sp-issue <issue-url> policy=<owner>/factory@<sha> stage=<new|revise|resume|rebase>
 ```
 
 - `<issue-url>`: `https://github.com/<owner>/<repo>/issues/<n>`.
 - `stage`: `new` for the backlog, `revise` for a revision, `resume` for a
-  resume. It is a hint; the worker reads GitHub and GitHub wins.
+  resume, `rebase` for a rebase. It is a hint; the worker reads GitHub and GitHub wins.
 - No secrets go in the message.
 
 If the dispatch fails after the claim, undo the claim: restore the labels
 as they were before it (a new issue loses `ai-in-progress` and
 `ai-worker:<label>`; a resume or revision gets back
-`awaiting-plan-approval` if it carried it, and its previous `ai-worker:`).
+`awaiting-plan-approval` if it carried it, and its previous `ai-worker:`;
+a rebase gets back its previous `ai-worker:`).
 Delete the `claim` comment the claim posted, so the gate is open again.
 Post a `needs-human` comment, with the reason and the hand-back sentence
 ([protocol.md](protocol.md#hand-back)), only if the undo itself fails. The
@@ -370,7 +399,8 @@ without a final line: the next run nudges it once
 
 **In the thread,** always:
 
-- dispatched (issue, worker, stage, run link), resumed, revised;
+- dispatched (issue, worker, stage, run link), resumed, revised, rebased;
+- rebase budget spent (issue, PR);
 - waiting, and why;
 - skipped: excluded, not opted in, no profile, blocked by #<x>, changed
   since the search;
@@ -456,7 +486,9 @@ A failed send or comment goes in the report and changes nothing else.
 With `--dry-run`, report "would nudge" or "would set needs-human".
 
 **Stuck watches:** from the same issues, those with an open PR from
-`factory/<n>-*`, no `pr-ready` comment, and no live run, whose last factory
+`factory/<n>-*`, no `pr-ready` comment after the latest `claim` comment
+(a rebase claim comes after the earlier `pr-ready`), and no live run
+(dispatches of this run count as live), whose last factory
 activity is more than 2 hours old. Last activity is the latest of the PR's
 head commit date and its latest comment or review
 (`gh pr view <url> --json commits,comments,reviews`). The `gh` account is
@@ -474,6 +506,7 @@ there is something to act on:
 - a stale claim, with what was done (nudged, needs-human, or report
   only);
 - a stuck watch;
+- a spent rebase budget;
 - a repo flagged for onboarding: an `ai-ready` issue in a repo that is not
   opted in or has no known profile;
 - the backlog cap.

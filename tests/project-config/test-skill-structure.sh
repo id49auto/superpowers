@@ -437,7 +437,7 @@ for t in "placement.never" "whenNoWorker" "--dry-run" "-label:ai-in-progress -la
          "canonicalKey" "t3_thread_launch" "workspaceStrategy" "delegatedFrom" "titleContains: \"factory: \"" "t3_project_clone" "t3_project_create" \
          "maxPerRepo" "Factory status" "Stale claims" "Stuck watches" "undo the claim" "dispatched at most once per run" \
          "superpowers:sp-issue" "## Adapter: T3" "no dispatch adapter for this harness" "protocol.md" \
-         "../sp-worker-check/SKILL.md#preflight" "blocked by #" "protocol.md#open-gate" "1. **Resume:** an open gate" \
+         "../sp-worker-check/SKILL.md#preflight" "blocked by #" "protocol.md#open-gate" "2. **Resume:** an open gate" \
          "protocol.md#threads" "8. Settle earlier threads"; do
     require_text "$F" "$t"; done
 require_text "skills/sp-factory/protocol.md" "removing \`awaiting-plan-approval\` too is fine"
@@ -476,6 +476,26 @@ require_order "skills/sp-factory/SKILL.md" "**Re-read the issue** right before a
 for t in "runs in status \`waiting\` with a pending" "\`pendingBackgroundTasks\` is not empty" "--state closed --json mergedAt" "Read the thread again too"; do
     require_text "skills/sp-factory/SKILL.md" "$t"; done
 require_text "README.md" "records a \`nudge\` comment"
+# rebase a conflicting factory PR
+require_text "skills/sp-factory/protocol.md" "<!-- sp-factory:rebase pr=<url> from=<old-head> to=<new-head> onto=<base-sha> -->"
+require_text "skills/sp-factory/protocol.md" "git push --force-with-lease=<branch>:<old-head> origin HEAD:<branch>"
+for t in "## rebase" "| **rebase**, then **watch** |" "stage=<new|revise|resume|rebase>" "git rebase origin/<default-branch>" \
+         "git rebase --abort" "a migration file conflicts" "fix: adapt to <default-branch> after rebase" \
+         "the branch moved during the rebase" "limits.maxRebases" "lease push"; do
+    require_text "skills/sp-issue/SKILL.md" "$t"; done
+require_order "skills/sp-issue/SKILL.md" "| **rebase**, then **watch** |" "| **watch** (run pr-watch only) |"
+require_order "skills/sp-issue/SKILL.md" "## rebase" "## decompose"
+for t in "1. **Rebase:** an issue whose open PR" "\`mergeable\` must be \`CONFLICTING\`" "limits.maxRebases" \
+         "rebase budget (<N>) is spent" "a \`pr-ready\` comment after" "stage=<new|revise|resume|rebase>" \
+         "no \`pr-ready\` comment after the latest \`claim\` comment"; do
+    require_text "skills/sp-factory/SKILL.md" "$t"; done
+require_order "skills/sp-factory/SKILL.md" "1. **Rebase:**" "2. **Resume:**"
+require_text "skills/finishing-a-development-branch/pr-watch.md" "**Conflict with the base.**"
+require_text "skills/finishing-a-development-branch/pr-watch.md" "before rebase onto"
+require_order "skills/finishing-a-development-branch/pr-watch.md" "**Conflict with the base.**" "**Stop.**"
+require_text "skills/sp-init/project-config.md" "| \`rebase\` |"
+require_text "skills/sp-issue/unattended.md" "| rebase: a conflict to resolve |"
+require_text "README.md" "--force-with-lease"
 
 # --- sp-worker-check ---
 F="skills/sp-worker-check/SKILL.md"

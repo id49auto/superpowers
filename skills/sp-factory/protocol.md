@@ -33,6 +33,8 @@ A PR closed without merging is left to your human partner.
 - Work branch: `factory/<n>-<slug>`. `<slug>` is the issue title lowercased, non-alphanumerics collapsed to `-`, and cut to 40 characters. Create it from `origin/<default-branch>`.
 - Evidence branch, in the evidence repo: `<repo>-<n>`.
 
+**Rebase.** The factory force-pushes in one place only: the **rebase** stage of sp-issue, on a `factory/<n>-*` branch whose PR is open and conflicts with the default branch, when the resolved `rebase` is `true`. The push is always `git push --force-with-lease=<branch>:<old-head> origin HEAD:<branch>`, where `<old-head>` is the PR head the run read before rebasing, so a commit pushed in the meantime is never overwritten. Every other push is a normal push.
+
 ## Markers
 
 Every comment the factory writes starts with a marker, so the factory can tell its own comments from human ones. The `gh` account is usually your human partner's own, so the comment author cannot be used for this.
@@ -45,6 +47,7 @@ Every comment the factory writes starts with a marker, so the factory can tell i
 | `<!-- sp-factory:children -->` | Links to the created child issues. |
 | `<!-- sp-factory:child parent=<parent-issue-url> -->` | Not a comment: the first line of a child issue's body. |
 | `<!-- sp-factory:pr-ready pr=<url> head=<sha> -->` | "PR ready for review." |
+| `<!-- sp-factory:rebase pr=<url> from=<old-head> to=<new-head> onto=<base-sha> -->` | Posted on the issue and on the PR: "Rebased onto `<default-branch>` at `<base-sha>`." Then each conflicted file and how it was resolved, the commits by others that were replayed, and **Needs attention** (for example, migrations the default branch gained). |
 | `<!-- sp-factory:needs-human -->` | The reason, the question or the Open list, and how to hand back. |
 | `<!-- sp-factory:nudge thread=<thread-id> -->` | Posted by the foreman: "The run on `<label>` stopped without a final line; asked it to continue." |
 | `<!-- sp-factory:status -->` | On the "Factory status" issue: one attention report. |
@@ -70,7 +73,7 @@ Labels do not decide it. Your human partner may approve by adding `plan-approved
 
 A **skip approval** is valid when the latest `plan` or `decomposition` comment carries `gate=skip`, the issue carries `plan-gate:skip` now, and no human feedback came after that comment ([Human feedback](#human-feedback)). For a plan, the same two SHA conditions apply. A valid skip approval is a valid approval everywhere in this protocol and in sp-issue.
 
-Execution commits on top of an approved plan keep the approval. If the spec or plan changed after the approved SHA, the worker sets `needs-human` with the reason "the approval does not match the current plan".
+A rebase rewrites the branch, so the approved SHA stops being an ancestor of the head. It happens only while a PR is open, and with an open PR the stage is **rebase** or **watch**: no approval check runs. Execution commits on top of an approved plan keep the approval. If the spec or plan changed after the approved SHA, the worker sets `needs-human` with the reason "the approval does not match the current plan".
 
 **Work is never left only on a worker.** Before any `needs-human` stop after the work branch exists, the worker commits what it has and pushes the branch with a normal push. A hand-back can then continue on any worker.
 
